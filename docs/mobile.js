@@ -213,6 +213,10 @@ function libraryVisibility(){ $('mainView').inert=detailOpen&&innerWidth<980;if(
 function routeHash(route,detail=false){const hash=detail?'main?inspect='+encodeURIComponent(route):route;if(location.hash.slice(1)!==hash)history.pushState(null,'','#'+hash);handledLocation=location.href}
 function navigationState(section,title){
  $('pageTitle').textContent=title;document.title=title+' · Kinsabots';$('pageSubtitle').textContent=section==='main'?'Your ongoing conversation':'Your workspace'
+ $('libraryBack').hidden=section!=='library'||libraryRoute==='agents'
+ const agentsButton=document.querySelector('#workspaceNav [data-library="agents"]')
+ if(section==='library'&&libraryRoute==='agents')agentsButton?.setAttribute('aria-current','page')
+ else agentsButton?.removeAttribute('aria-current')
  for(const b of document.querySelectorAll('[data-tab]')){const current=b.dataset.tab===section||(section==='library'&&b.dataset.tab==='more');if(current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
 }
 function switchTab(value,options={}){

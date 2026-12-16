@@ -1,0 +1,86 @@
+/* Agents shares the workspace palette in the full Library and in Main's task drawer. */
+#main.agents{width:100%;max-width:1080px;padding:20px clamp(16px,4vw,36px) 60px;overflow-wrap:anywhere;container-type:inline-size}
+.agents .heading{margin:0 0 4px;flex-wrap:wrap;gap:10px}
+.agents .heading h1{margin:5px 0 0}
+.agentSummary,.agentBottom,.agentJob,.agentFace,.agentOwner,.agentOwner>div,.agentActions,.agentProgress{display:flex;align-items:center;gap:12px}
+.agentSummary,.agentBottom,.agentJob,.agentOwner{justify-content:space-between}
+.agentSummary{padding-bottom:10px;border-bottom:1px solid var(--border)}
+.agents section{margin:24px 0 32px}
+.agents h2{margin-bottom:14px}
+.agentRequests>div{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.agentRequest,.agentCard,.agentBox,.agentEmpty{background:var(--card);border:1px solid var(--border);border-radius:16px}
+.agentRequest{display:flex;flex-direction:column;align-items:start;background:light-dark(#fcf3e4,#322c20);border-color:light-dark(#ecdbbb,#5c4b31);padding:16px 18px}
+.agentRequest>small{color:light-dark(#785126,#ecc590);font-weight:600}
+.agentRequest .agentActions{margin-top:auto;padding-top:12px}
+.agentRequest .solid,.agents .pill,.agentOwner .pill,.agentDialog .pill{font-size:13px;min-height:38px;padding:8px 14px}
+.agentRequest .solid{border-radius:24px}
+.agentLink{display:block;margin-top:4px;text-align:left;line-height:1.35;font-weight:600;color:var(--pine);overflow-wrap:anywhere}
+.agentLink:hover{text-decoration:underline;text-underline-offset:3px}
+.agentNote{font-size:14px;margin:6px 0;white-space:pre-wrap}
+.agentColumns{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(24px,4vw,44px);margin-top:24px}
+.agentColumns section:first-child{margin-top:0}
+.agentBox,.agentCard{padding:0 18px;margin-bottom:12px}
+.agentFace{padding:16px 0;flex-wrap:wrap}
+.agentFace>div{flex:1;min-width:90px}
+.agentMark{display:grid;place-items:center;background:var(--light);color:var(--pine);font-weight:650;letter-spacing:-.05em;font-size:16px;border-radius:13px;height:40px;width:40px}
+.agentCard:nth-of-type(3n+2) .agentMark{background:light-dark(#e7eafa,#303249);color:light-dark(#424c89,#c4ccfc)}
+.agentCard:nth-of-type(3n+3) .agentMark{background:light-dark(#f9ebda,#403322);color:light-dark(#87471d,#f7c487)}
+.agentStatus{font-size:12px;font-weight:550;display:flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;color:var(--muted);background:var(--soft)}
+.agentStatus:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.agentStatus[data-state="working"],.agentStatus[data-state="ready"]{color:var(--pine);background:var(--light)}
+.agentStatus[data-state="working"]:before{background:light-dark(#238356,#93eabb)}
+.agentStatus[data-state="ready"]:before{background:transparent;border:1px solid currentColor}
+.agentStatus[data-state="waiting"]{background:light-dark(#fcf1da,#483523);color:light-dark(#81501a,#ffd79b)}
+.agentJob,.agentBottom{border-top:1px solid var(--border);padding:14px 0}
+.agentJob>div,.agentBottom>div,.agentOwner>div{min-width:0;overflow-wrap:anywhere}
+.agentJob>.pill,.agentOwner>.pill{flex-shrink:0}
+.agentJob .agentNote,.agentBottom small,.agentHistory .agentNote{color:var(--muted)}
+.agentBox>.agentJob:first-child{border-top:none}
+.agentProgress{color:var(--pine);font-size:12px;font-variant-numeric:tabular-nums;gap:8px;margin-top:8px}
+.agentProgress progress{width:110px;max-width:63%;height:8px}
+.agentBottom{padding:8px 0}
+.agentBottom small{font-size:12px}
+.agentHistory ol{margin:0;padding:0;list-style:none}
+.agentHistory li{font-size:14px;position:relative;padding:0 0 20px 19px;border-left:1px solid var(--border);margin-left:4px}
+.agentHistory li:last-child{border-color:transparent}
+.agentHistory li:before{content:"";position:absolute;left:-5px;top:4px;border-radius:50%;width:9px;height:9px;background:var(--pine);box-shadow:0 0 0 4px var(--bg)}
+.agentHistory li small{margin-bottom:4px;font-size:12px}
+.agentEmpty{padding:24px}
+.agentEmpty svg{margin:0 0 14px;color:var(--pine)}
+.agentOwner{padding:12px 14px;border-radius:14px;background:var(--soft);margin:12px 0}
+.agentOwner>div,.agentByline{color:var(--pine);font-weight:550;font-size:14px}
+.agentByline{margin-top:10px}
+.agentDialog{overflow-wrap:anywhere}
+.agentDialog p{color:var(--text)}
+.agentDialog .agentActions{justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.agentDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:12px;background:var(--soft);font-size:13px}
+.agentDialog .field :is(input,select){color:var(--text);background:var(--card);border-color:var(--border)}
+.agentCheck{display:flex;align-items:start;gap:10px;padding:14px;border-radius:12px;background:var(--soft);margin-top:16px;cursor:pointer}
+.agentCheck input{flex:none;width:20px;height:20px;margin:2px 0}
+.agentCheck span small{margin:4px 0 0}
+.agentCheck:has(input:disabled){color:var(--muted);cursor:default}
+.agents :is(.pill,.text):hover,.agentDialog :is(.pill,.text):hover,.agentOwner .pill:hover{background:var(--hover);color:var(--text)}
+@container(max-width:700px){
+ .agentColumns{display:block}
+ .agentFace{gap:8px}
+ .agentBox,.agentCard,.agentRequest{padding-left:13px;padding-right:13px}
+ .agentJob{flex-wrap:wrap;gap:6px}
+ .agentJob>div{flex:1;min-width:min(130px,100%)}
+ .agentJob .pill{font-size:13px;padding:8px 11px}
+ .agentSummary,.agentBottom{gap:6px}
+ .agents button{min-height:44px}
+}
+@media(max-width:500px){
+ .agentOwner{flex-wrap:wrap}
+ .agentDialog .agentActions{gap:8px}
+ .agentDialog button,.agentOwner .pill{min-height:44px}
+ .agentDialog .solid{padding-inline:14px}
+}
+.agentShare{overflow-wrap:anywhere}.agentEvidence{padding:0 14px 12px}.agentEvidence .agentLink{font-size:13px}
+
+.agents button,.agentOwner button,.agentDialog button{white-space:nowrap;flex-shrink:0}
+.agents .pill,.agentOwner .pill,.agentDialog .pill{color:var(--text);border-color:var(--border)}
+.agentRequest .pill{border-color:light-dark(#daceb5,#937f59)}
+.agentProgress progress{accent-color:var(--pine)}
+#main.agents .heading .eyebrow{display:block;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
+@container(max-width:390px){.agents .heading{gap:6px}.agents .heading .solid{padding-inline:10px}}

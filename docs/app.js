@@ -7,7 +7,7 @@ function validLibraryRoute(route){
  const parts=route.split('?');if(parts.length>2)return false
  if(parts[1]){const params=new URLSearchParams(parts[1]);if(!['memory','memory-source','tasks','search'].includes(parts[0].split('/')[0])||[...params].some(([k,v])=>!['q','source','page','raw','project','status','kind'].includes(k)||v.length>300))return false;route=parts[0]}
  if(typeof route==='string'&&route.startsWith('memory-source/')){try{const id=decodeURIComponent(route.slice(14));return id.length<=500&&!/[\x00-\x1f\\]/.test(id)&&(/^(?:memory:[A-Za-z0-9_-]{1,64}|vault:(?:People|Projects|Areas|References|Ideas|Meetings)\/.+\.[mM][dD])$/.test(id))&&!/(?:^|\/)\.\.(?:\/|$)/.test(id)}catch{return false}}
- if(typeof route!=='string'||!/^(?:(?:project|memory|search|history|tasks|t3|hub|home|reviews)|(?:task|review|daily)\/[a-f0-9]{24}|sources\/tax|source\/[A-Za-z0-9_%.-]{1,540}|(?:brief|chat|thread|list)\/[A-Za-z0-9_%.-]{1,180}|topic\/(?:music|code|health|work|culture|finance)(?:\/[a-f0-9]{32})?)$/.test(route))return false
+ if(typeof route!=='string'||!/^(?:(?:project|memory|search|history|agents|tasks|t3|hub|home|reviews)|(?:task|review|daily)\/[a-f0-9]{24}|sources\/tax|source\/[A-Za-z0-9_%.-]{1,540}|(?:brief|chat|thread|list)\/[A-Za-z0-9_%.-]{1,180}|topic\/(?:music|code|health|work|culture|finance)(?:\/[a-f0-9]{32})?)$/.test(route))return false
  try{const key=route.split('/')[1];return key===undefined||/^[A-Za-z0-9._:-]+$/.test(decodeURIComponent(key))}catch{return false}
 }
 const $=x=>document.querySelector(x), main=$('#main'), modal=$('#modal')
@@ -24,6 +24,7 @@ culture:'M12 1q1 10 10 11-9 1-10 11-1-10-10-11Q11 11 12 1ZM19 2v5m-2.5-2.5h5',
 health:'M2 11h5l2-5 4 12 3-7h6M3 6q4-6 9-1 6-5 9 1M4 15l8 7 8-7',
 finance:'M3 20h18M5 16v-4m7 4V8m7 8V4',
 hub:'M2 4h20v13H2zM8 21h8m-4-4v4',
+agents:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8',
 tasks:'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3',
 t3:'M3 5h18v14H3zM6.5 9l3 3-3 3M13 15h4',
 plus:'M12 5v14M5 12h14',next:'M5 12h14M13 6l6 6-6 6',back:'M19 12H5m6-6-6 6 6 6',
@@ -159,7 +160,7 @@ function deviceWarning(suggestion){
  $('#compose').insertAdjacentHTML('beforeend',`<section id="macOffer" aria-live="polite"><div class="row spread"><h3>Check the destination</h3>${mini('dismissDestination','close','Keep draft')}</div><p>${esc(suggestion.detail||'Name the computer you want to use.')}</p><small>No Mac task started. Edit your message to choose a supported destination.</small></section>`)
 }
 
-const navItems=[['home','Main'],['project','Projects'],['history','Conversations'],['memory','Knowledge'],['tasks','Tasks'],['hub','Devices']]
+const navItems=[['home','Main'],['project','Projects'],['history','Conversations'],['memory','Knowledge'],['tasks','Tasks'],['agents','Agents'],['hub','Devices']]
 function notify(msg){
  const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,5400)
 }
@@ -199,7 +200,7 @@ function routeFromHistory(){
  load()
 }
 function routeSection(v=view){return ['memory','memory-source','reviews','review','daily','sources','source'].includes(v)?'memory':['project','brief'].includes(v)?'project':['tasks','task'].includes(v)?'tasks':['history','chat','topic','thread','t3'].includes(v)?'history':v}
-function routeTitle(){return ({home:'Main',memory:'Knowledge',search:'Search workspace','memory-source':'Source',reviews:'Knowledge reviews',review:'Review proposal',daily:'Review captured source',sources:'Tax documents',source:'Tax source',project:'Projects',brief:state.projects.find(p=>p.id===key)?.name,history:'Conversations',chat:chat?.title,task:'Task',tasks:'Tasks',hub:'Connections & devices',topic:title(topic),t3:'T3 Code',thread:'Coding activity',list:'Groceries'})[view]||'Kinsabots'}
+function routeTitle(){return ({home:'Main',agents:'Agents',memory:'Knowledge',search:'Search workspace','memory-source':'Source',reviews:'Knowledge reviews',review:'Review proposal',daily:'Review captured source',sources:'Tax documents',source:'Tax source',project:'Projects',brief:state.projects.find(p=>p.id===key)?.name,history:'Conversations',chat:chat?.title,task:'Task',tasks:'Tasks',hub:'Connections & devices',topic:title(topic),t3:'T3 Code',thread:'Coding activity',list:'Groceries'})[view]||'Kinsabots'}
 const nav=(x,label)=>`<a class="nav ${routeSection()===x?'current':''}" ${routeSection()===x?'aria-current="page"':''} href="#${x}">${icon(x)}<span>${label}</span></a>`
 function chrome(){
  const task=macActivity()
@@ -521,13 +522,14 @@ async function load(scroll=true,loadedState=null){
  if(main.dataset.path!==location.hash)main.inert=true
  if(modal.open)modal.close()
  ;[view,key]=location.hash.slice(1).split('?')[0].split('/');view=view||'home';key=decodeURIComponent(key||'');if(view==='topic'&&key==='main')view='home'
- if(!['home','topic','brief','project','history','chat','memory','memory-source','search','tasks','task','hub','t3','thread','list','reviews','review','daily','sources','source'].includes(view))view='home'
+ if(!['home','topic','brief','project','history','chat','memory','memory-source','search','tasks','task','agents','hub','t3','thread','list','reviews','review','daily','sources','source'].includes(view))view='home'
  try{
   await draftReady
   const a=loadedState||await api('state')
   if(ver!==epoch)return
   const gmailStatus=['hub','tasks'].includes(view)?gmailConnectionUI.status():null
   let result=null
+  if(view==='agents')result=await agentsUI.fetch()
   if(view==='search')result=await workspaceSearchUI.fetch()
   if(['memory','memory-source'].includes(view))result=await memoryLibraryUI.fetch(view,key)
   if(['tasks','task'].includes(view))result=await taskboardUI.fetch(view,key)
@@ -548,6 +550,7 @@ async function load(scroll=true,loadedState=null){
   if(view==='search')workspaceSearchUI.apply(result)
   if(['memory','memory-source'].includes(view))memoryLibraryUI.apply(view,result)
   if(['tasks','task'].includes(view))taskboardUI.apply(view,result)
+  if(view==='agents')agentsUI.data=result
   if(view==='hub')devicesUI.apply(result)
   if(view==='daily'){if(dailyCandidate?.id!==key)dailyProblem='';dailyCandidate=result}
   if(view==='source')taxSource=result
@@ -568,7 +571,7 @@ async function load(scroll=true,loadedState=null){
   main.dataset.path=location.hash;main.inert=false;main.setAttribute('aria-busy','false')
   if(view!=='review')knowledgeProblem=''
   main.className=view
-  main.innerHTML=({home,search:()=>workspaceSearchUI.render(),reviews:knowledgeQueue,review:knowledgeReviewView,daily:dailyCandidateView,sources:taxBrowserView,source:taxSourceView,topic:specialty,project:projectView,brief:projectView,memory:memoryView,'memory-source':()=>memoryLibraryUI.renderSource(),tasks:()=>taskboardUI.render(),task:()=>taskboardUI.renderDetail(),t3:t3view,thread:()=>detail(selected),list:listView,chat:transcript,hub,
+  main.innerHTML=({home,search:()=>workspaceSearchUI.render(),reviews:knowledgeQueue,review:knowledgeReviewView,daily:dailyCandidateView,sources:taxBrowserView,source:taxSourceView,topic:specialty,project:projectView,brief:projectView,memory:memoryView,'memory-source':()=>memoryLibraryUI.renderSource(),agents:()=>agentsUI.render(),tasks:()=>taskboardUI.render(),task:()=>taskboardUI.renderDetail(),t3:t3view,thread:()=>detail(selected),list:listView,chat:transcript,hub,
      history:()=>heading('Across your devices','Chats',btn('mobileMain','Open Main','main','solid'))+`<div class="find">${icon('search')}<input id="filter" type="search" placeholder="Filter by title or project" aria-label="Filter conversations"></div><div id="threads">${recent(state.chats.filter(c=>!c.archived),300)}<details><summary>Archived</summary>${recent(state.chats.filter(c=>c.archived),300)}</details></div>`})[view]()
   if(view==='review')updateKnowledgeControls()
   if(view==='daily')dailyControls()
@@ -966,6 +969,8 @@ async function act(a,id){
  if(['tasks','t3','hub','history','reviews'].includes(a))return go(a)
  if(a==='projectRefresh'&&view==='brief')return load(false)
  if(a==='knowledgeReview')return go('review/'+id)
+ if(a==='agents')return go(a)
+ if(a.startsWith('agent'))return agentsUI.action(a,id)
  if(a.startsWith('task'))return taskboardUI.action(a,id)
  if(a.startsWith('gmail'))return gmailConnectionUI.action(a)
  if(a.startsWith('ws'))return workspaceSearchUI.action(a,id)
@@ -1117,7 +1122,9 @@ document.addEventListener('click',async e=>{
  }
  const b=e.target.closest('[data-act]')
  if(!b||b.disabled)return
- b.disabled=true
+ // A disabled filter loses focus before load() captures the selected control.
+ if(b.dataset.act==='mlSource')b.focus({preventScroll:true})
+ else b.disabled=true
  try{await act(b.dataset.act,b.dataset.id)}
  catch(ex){fail(ex);if(modal.open){
   modal.querySelector('.error')?.remove()
@@ -1190,6 +1197,7 @@ async function poll(){
  polling=true
  const version=epoch
  try{
+  if(view==='agents')return await agentsUI.poll(version)
   if(chat){
    const data=await api('chat',{id:chat.id})
    if(version!==epoch||modal.open||$('#macOffer')||macDeciding)return

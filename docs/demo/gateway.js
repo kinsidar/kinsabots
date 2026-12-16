@@ -17,6 +17,9 @@ const opening = [
 - ${link('Choose the cover', 'task/' + cover)} · My pick is blue dusk. It fits the quiet mood of *After Hours*.
 - ${link('Confirm studio time', 'task/' + studio)} · You only need a short session for the 30-second trailer.
 
+**Your agents**
+Codex has a question about the mobile cover. [Review agent requests](/library#agents)
+
 **Something to look forward to**
 I found a place for a bookshop stop in your ${tripNote}.
 
@@ -53,10 +56,25 @@ function addTask(request, title, project) {
   return `Added ${taskLink(task)} to your demo list. Open it to add a due date or a next step.`
 }
 
+function agentBrief() {
+  const {agents, tasks, requests} = window.demoCall('agents', {action:'list'})
+  const lines = agents.slice(0, 8).map(agent => {
+    const current = tasks.filter(t => t.agent === agent.id).sort((a,b) =>
+      Number(b.status === 'waiting') - Number(a.status === 'waiting'))[0]
+    const progress = current?.progress == null ? '' : ' · ' + current.progress + '%'
+    return '- **' + plain(agent.name) + '** · ' + agent.status + (current ? ' · ' + taskLink(current) + progress : '')
+  })
+  const decisions = requests.length ? requests.length + ' pending ' + (requests.length === 1 ? 'decision' : 'decisions') :
+    'No pending decisions'
+  return '**Demo agents** · ' + decisions + '\n\n' + lines.join('\n') +
+    '\n\n[Open Agents](/library#agents) to assign work and review requests. Nothing runs outside this tab.'
+}
+
 function answer(message, id, previous) {
   const text = message.text.toLowerCase()
   const add = message.text.match(/^(?:please\s+)?(?:(?:add|create|make|new)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?task\b|remind me to\b|todo:|task:)\s*[:\-]?\s*(.*)$/i)
   if (add) return addTask(id, add[1], message.project)
+  if (/\b(agents?|claude|codex|gemini|hermes|handoffs?|mcp|t3)\b/.test(text)) return agentBrief()
   if (/\b(send|forward|publish|book it|pay|connect)\b/.test(text))
     return 'This demo keeps everything in your tab. I can draft a reply here or add a sample task to [Tasks](/library#tasks).'
 
@@ -99,7 +117,7 @@ function answer(message, id, previous) {
     return `**Blue dusk** leaves the title readable and gives the cover a quieter feel. Orange streetlight would stand out more on a busy shelf.\n\nI’d compare both at thumbnail size, then ask for a paper proof. ${launchNote} · ${link('Open cover decision','task/' + cover)}`
   if (/projects?/.test(text))
     return 'Pick a project to explore.\n\n' + window.demoRead().projects.map(p => '- ' + link(p.name, 'brief/' + p.id)).join('\n')
-  return 'I’m Jarvis in a scripted demo. Try one of these in Main.\n\n- What needs me today?\n- Draft a reply to the printer\n- Check my inbox\n- Add a task to pick up the proof\n- Plan an afternoon in Lisbon'
+  return 'I’m Jarvis in a scripted demo. Try one of these in Main.\n\n- What needs me today?\n- What are my agents doing?\n- Draft a reply to the printer\n- Check my inbox\n- Add a task to pick up the proof\n- Plan an afternoon in Lisbon'
 }
 
 export function createMainClient() {

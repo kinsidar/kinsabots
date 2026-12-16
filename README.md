@@ -6,6 +6,14 @@ Kinsabots is a personal workspace for conversations, tasks, projects and reviewe
 
 ![The demo workspace with a fictional print project, task links and an attention list](preview.png)
 
+## Coordinate agents
+
+[Try the Agents view](https://kinsidar.github.io/kinsabots/#agents) or [connect a local MCP client](AGENTS-MCP.md). Assign work, follow progress and usage reports, decide questions and approve handoffs. Each client gets a revocable connection to its assigned tasks in one project or the unfiled group. Search of approved project memory is opt-in.
+
+![Two decisions and progress updates in the fictional Agents workspace](agents-preview.png)
+
+The hosted demo uses five simulated agents. In your own workspace, agents check in through the stdio connector on the same computer. Assignment queues a task. Your client controls when the agent runs. A reported result awaits owner review. OpenClaw can coordinate Main independently of the connected clients.
+
 ## Explore with sample data
 
 The [demo](https://kinsidar.github.io/kinsabots/) runs entirely in the browser with fictional people and scripted replies. No sign-in or API key is required. Use sample details only.

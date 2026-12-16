@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT / 'docs'
 sys.path.insert(0, str(ROOT / 'core'))
 import store
+import agent_board
 import chat
 import daily_review
 import knowledge
@@ -21,7 +22,7 @@ import taskboard
 import workspace_search
 
 ASSETS = frozenset("""
-index.html library.html app.js devices-view.css devices-view.js gmail-connection.js
+index.html library.html app.js agents.js agents.css devices-view.css devices-view.js gmail-connection.js
 icon.svg mac-intent.js memory-library.css memory-library.js mobile.css mobile.js
 style.css taskboard.css taskboard.js workspace-routes.js workspace-search.js
 """.split())
@@ -77,6 +78,10 @@ def api(path, body, enabled):
     return handlers[path](body)
 
 
+class WorkspaceServer(ThreadingHTTPServer):
+    request_queue_size = 128
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -109,6 +114,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(data, 200, mime)
 
     def do_POST(self):
+        if self.path == '/api/agent-mcp':
+            return agent_board.endpoint(self, self.respond)
+        if 'Authorization' in self.headers:
+            return self.respond({}, 403)
         if (not self.valid_host() or self.headers.get_all('Origin') != ['http://' + self.headers['Host']]
                 or self.headers.get_all('X-Kinsabots') != ['1'] or self.headers.get_content_type() != 'application/json'
                 or not self.path.startswith('/api/')):
@@ -118,7 +127,11 @@ class Handler(BaseHTTPRequestHandler):
             store.require(0 < length <= 256*1024, 'Invalid request size.')
             body = json.loads(self.rfile.read(length))
             store.require(isinstance(body,dict), 'Invalid request.')
-            value = api(self.path[5:], body, self.server.openclaw)
+            if self.path == '/api/agents':
+                value = agent_board.owner(body, command=ROOT / 'agent_mcp.py', port=self.server.server_port,
+                                          coordinator='OpenClaw' if self.server.openclaw else 'Local notebook')
+            else:
+                value = api(self.path[5:], body, self.server.openclaw)
         except store.Invalid as error:
             return self.respond({'error':str(error)},409)
         except (ValueError,KeyError,TypeError):
@@ -134,7 +147,7 @@ def main():
     parser.add_argument('--openclaw',action='store_true',help='Forward ordinary Main messages to your configured OpenClaw agent')
     args = parser.parse_args()
     os.umask(0o077)
-    with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as server:
+    with WorkspaceServer(('127.0.0.1',args.port),Handler) as server:
         store.init()
         server.openclaw = args.openclaw
         print(f'Kinsabots is ready at http://127.0.0.1:{server.server_port}/',flush=True)

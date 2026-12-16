@@ -89,6 +89,8 @@ def _public(row):
 
 def _detail(c,row):
     value=_public(row)
+    import agent_board
+    agent_board.annotate(c,[value])
     events=s.rows(c,'SELECT rev,actor,from_status,to_status,created FROM owner_task_events WHERE task=? ORDER BY rev DESC LIMIT 25',row['id'])
     value['events']=events
     value['events_truncated']=bool(events and events[-1]['rev']>1)
@@ -163,7 +165,10 @@ def request(d,assistant=False):
             total=c.execute('SELECT count(*) FROM owner_tasks WHERE '+where,params).fetchone()[0]
             rows=s.rows(c,'SELECT * FROM owner_tasks WHERE '+where+" ORDER BY priority='important' DESC,due='' ASC,due,updated DESC,id LIMIT ?",*params,limit)
             rows.sort(key=lambda r:(r['priority']!='important',not bool(r['due']),r['due'] or '9999',-r['updated'],r['id']))
-            return dict(tasks=[_public(r) for r in rows],counts=counts,date_counts=date_counts,planning_date=today,timezone=str(ZONE),revision=revision,total=total,truncated=total>limit,
+            import agent_board
+            tasks=[_public(r) for r in rows]
+            agent_board.annotate(c,tasks)
+            return dict(tasks=tasks,counts=counts,date_counts=date_counts,planning_date=today,timezone=str(ZONE),revision=revision,total=total,truncated=total>limit,
                         routines=dict(state='unavailable',items=[]),inbox_config=inbox_config())
         if action=='get': return _detail(c,_get(c,d.get('id'),assistant,project))
         req=d.get('request');s.require(isinstance(req,str) and re.fullmatch('[A-Za-z0-9-]{16,64}',req),'Use a stable task request ID.')
@@ -195,6 +200,8 @@ def request(d,assistant=False):
         fields=tuple(data)
         c.execute('INSERT OR REPLACE INTO owner_tasks('+','.join(fields)+') VALUES('+','.join('?' for _ in fields)+')',tuple(data[k] for k in fields))
         c.execute('INSERT INTO owner_task_events VALUES(?,?,?,?,?,?)',(uid,rev,'assistant' if assistant else 'owner',old['status'] if old else '',value['status'],stamp))
+        import agent_board
+        agent_board.task_edited(c,old,data)
         result=_detail(c,data)
         c.execute('INSERT INTO owner_task_requests VALUES(?,?,?,?)',(req,fingerprint,uid,_json(result)))
         return result

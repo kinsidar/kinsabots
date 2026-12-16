@@ -32,7 +32,9 @@
       ['Make a weekend listening list', '', 'suggested', '',
         'Five new records to try.', 'Pick one album from each friend’s recommendations.'],
       ['Export the first mix', 'studio', 'done', day(-1),
-        'The team can listen to the first trailer mix.', 'Check the levels on headphones.']
+        'The team can listen to the first trailer mix.', 'Check the levels on headphones.'],
+      ['Review the mobile preview', 'launch', 'waiting', '',
+        'Readers can see the cover and sign up on a phone.', 'Decide where to place the sign-up form.']
     ]
     return seed.map(([title,project,status,due,outcome,next_action], i) => {
       const id = String(i+1).repeat(24)
@@ -52,7 +54,8 @@
   function withDeadline(task, today) {
     const active = task.due && !['done','cancelled','suggested'].includes(task.status)
     const due_state = !active?'none':task.due<today?'overdue':task.due===today?'today':'upcoming'
-    return {...task, due_state, overdue:due_state==='overdue', due_today:due_state==='today'}
+    const report = task.agent ? {agent_progress:task.progress,agent_report:task.note} : {}
+    return {...task, ...report, due_state, overdue:due_state==='overdue', due_today:due_state==='today'}
   }
 
   function list(db, d, today) {
@@ -141,7 +144,7 @@
       case 'get': {
         const task=db.tasks.find(t=>t.id===d.id)
         if (!task) throw Error('This demo task is unavailable.')
-        return withDeadline(task,today)
+        return {...withDeadline(task,today),agent_request:db.agentRequests?.find(r=>r.task===task.id)?.kind}
       }
       case 'create':
       case 'update': return withDeadline(save(db,d,now),today)

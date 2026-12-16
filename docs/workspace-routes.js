@@ -17,7 +17,7 @@ export function validRoute(value) {
   }
   if (/^topic\/(music|code|health|work|culture|finance)(\/[a-f0-9]{32})?$/.test(path)) return !query
   if (/^list(?:\/[A-Za-z0-9_-]{1,64})?$/.test(path)) return !query
-  if (!/^(project|memory|search|history|tasks|t3|hub|reviews|(?:task|review|daily)\/[a-f0-9]{24}|sources\/tax|source\/[A-Za-z0-9._:%-]{1,500}|chat\/[A-Za-z0-9._:%-]+|thread\/[A-Za-z0-9._:%-]+|brief\/[A-Za-z0-9_-]+)$/.test(path)) return false
+  if (!/^(project|memory|search|history|agents|tasks|t3|hub|reviews|(?:task|review|daily)\/[a-f0-9]{24}|sources\/tax|source\/[A-Za-z0-9._:%-]{1,500}|chat\/[A-Za-z0-9._:%-]+|thread\/[A-Za-z0-9._:%-]+|brief\/[A-Za-z0-9_-]+)$/.test(path)) return false
   try { const key = path.split('/')[1]; return key === undefined || /^[A-Za-z0-9._:-]+$/.test(decodeURIComponent(key)) } catch { return false }
 }
 
@@ -28,7 +28,7 @@ export function routeInfo(route) {
   if (path === 'tasks' || path.startsWith('task/')) return { section: 'tasks', title: path === 'tasks' ? 'Tasks' : 'Task details' }
   if (path === 'project' || path.startsWith('brief/')) return { section: 'projects', title: path === 'project' ? 'Projects' : 'Project' }
   if (/^(memory|reviews|review\/|daily\/|source\/|sources\/tax)/.test(path)) return { section: 'memory', title: ({ memory: 'Knowledge', reviews: 'Knowledge reviews', 'sources/tax': 'Tax documents' })[path] || 'Source details' }
-  return { section: 'library', title: ({ hub: 'Connections', history: 'Conversations', t3: 'T3 Code' })[path] || 'Conversation' }
+  return { section: 'library', title: ({ agents: 'Agents', hub: 'Connections', history: 'Conversations', t3: 'T3 Code' })[path] || 'Conversation' }
 }
 
 export function projectReference(value) {

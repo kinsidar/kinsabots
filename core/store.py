@@ -68,6 +68,8 @@ def init():
         knowledge.install(c)
         daily_review.install(c)
         taskboard.install(c)
+        import agent_board
+        agent_board.install(c)
 
 
 def record(k,status,detail):

@@ -46,7 +46,17 @@
     ]}
   }
   function dispatch(path,d,db) {
-    if(path==='tasks'||path==='gmail-connection')return window.demoTasks(path,d,db)
+    if (path==='agents') return window.demoAgents.request(db,d,now())
+    if (path==='tasks'||path==='gmail-connection') {
+      const old = d.action==='update' && db.tasks.find(t => t.id===d.id)
+      const result = window.demoTasks(path,d,db)
+      if (path==='tasks' && d.action==='update') {
+        const task = db.tasks.find(t => t.id===result.id)
+        window.demoAgents.taskChanged(db, task, old)
+        return window.demoTasks(path,{action:'get',id:task.id},db)
+      }
+      return result
+    }
     if(path==='state')return {roles,clock:now(),activity:[],lists:db.lists,projects:db.projects,probes:db.probes,
       chats:db.chats.map(({turns,...chat})=>chat),briefs:[],routines:[],launches:[],reviewsWaiting:[],computerApps:[],desktopApps:[],attachmentLimits:{},
       ...window.demoKnowledge('state',{},db)}
@@ -85,9 +95,10 @@
   }
   window.demoCall=(path,d={})=>{
     const db=window.demoRead()
+    if (!db.agents) window.demoAgents.seed(db,now())
     const result=dispatch(path,d,db)
     window.demoWrite(db)
-    if(path==='tasks' && ['create','update'].includes(d.action)) window.parent.dispatchEvent(new Event('focus'))
+    if((path==='tasks' && ['create','update'].includes(d.action)) || (path==='agents' && d.action!=='list')) window.parent.dispatchEvent(new Event('focus'))
     return result
   }
   window.workspaceRequest=async(path,init={})=>{
