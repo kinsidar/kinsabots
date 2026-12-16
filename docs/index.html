@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-mode="demo"><head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- demo-start -->
+<script defer src="./demo/tasks.js"></script>
+<script defer src="./demo/knowledge.js"></script>
+<script defer src="./demo/workspace.js"></script>
+<!-- demo-end --><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#fdfcf8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Kinsabots · Interactive demo</title><meta name="description" content="Explore Main, turn messages into tasks and review what your assistant remembers in an interactive sample workspace."><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./mobile.css">
+<script type="module" src="./mobile.js"></script>
+</head><body>
+<div id="shell">
+ <aside id="workspaceNav" aria-label="Workspace navigation"><a class="workspaceBrand" href="#main"><img src="./icon.svg" width="38" height="38" alt="">Kinsabots</a><nav aria-label="Primary"><button data-tab="main" aria-current="page"><span aria-hidden="true">◌</span>Main</button><button data-tab="tasks"><span aria-hidden="true">✓</span>Tasks</button><button data-tab="projects"><span aria-hidden="true">▱</span>Projects</button><button data-tab="memory"><span aria-hidden="true">▤</span>Knowledge</button></nav><div class="workspaceSecondary"><button data-library="history">Conversations</button><button data-library="hub">Connections &amp; settings</button><small>Kinsabots · Demo</small></div></aside>
+ <div id="workspaceBody">
+ <header class="topbar"><img src="./icon.svg" width="36" height="36" alt=""><div class="heading"><strong id="pageTitle" tabindex="-1">Main</strong><span id="pageSubtitle">Your ongoing conversation</span></div><button id="workspaceSearch" class="workspaceSearch" aria-label="Search workspace" title="Search workspace (⌘K)">⌕</button><button id="knowledgeReviews" class="knowledgeReviews" type="button" aria-label="Review proposed knowledge">Reviews<span id="reviewCount" hidden></span></button><button id="connectionButton" class="connection" aria-label="Connection details"><span class="dot"></span><span id="connectionLabel">Connecting</span></button></header>
+ <div id="updateBanner" role="status" hidden><span>A Kinsabots update is ready.</span><button id="applyUpdate" type="button">Save drafts &amp; refresh</button></div>
+ <div id="notice" role="status" hidden></div>
+ <div id="workspaceContent">
+ <main id="mainView" class="surface mainSurface" aria-label="Main conversation">
+  <div id="conversation" tabindex="0" aria-label="Conversation messages"><div id="welcome" class="welcome"><span class="eyebrow">Right here, with you</span><h1>What’s on your mind?</h1><p>Pick up where you left off, talk through an idea, or ask what needs you.</p><button id="welcomeConnect" class="primary" type="button" hidden>Connect to Jarvis</button><button class="suggestion" data-prompt="What needs me today?">What needs me today? <span aria-hidden="true">↗</span></button></div><div id="historyBoundary" hidden><span id="historyBoundaryText"></span><button id="loadEarlier" type="button" hidden>Load earlier</button></div><div id="messages"></div><div id="progress" aria-live="polite"></div><div id="decisions"></div><div id="outbox"></div><div id="tail"></div></div>
+  <button id="newMessages" class="newMessages" hidden>New updates ↓</button>
+  <div id="composerDock">
+    <div class="examples" aria-label="Try a prompt">
+     <button data-prompt="What needs me today?">What needs me?</button>
+     <button data-prompt="Check my inbox">Check my inbox</button>
+     <button data-prompt="Plan Lisbon">Plan Lisbon</button>
+    </div><div id="projectContext" hidden></div><div id="referenceContext" aria-label="Attached context" hidden></div><form id="compose"><div id="photos" aria-label="Attached photos"></div><textarea id="message" aria-label="Message Jarvis" placeholder="Message Jarvis…" rows="1" maxlength="16000"></textarea><div class="composerBar"><button hidden id="addPhoto" class="iconButton" type="button" aria-label="Add photos"><span aria-hidden="true">＋</span></button><span id="composerHint">Sample data · Replies are simulated</span><button id="stop" type="button" class="stop" hidden>Stop</button><button id="send" class="send" type="submit" aria-label="Send message">↑</button></div><input id="photoPicker" type="file" accept="image/png,image/jpeg" multiple hidden></form></div>
+ </main>
+ <section id="libraryView" class="surface librarySurface" aria-label="Library" hidden><div id="libraryToolbar"><button id="libraryBack" type="button" hidden>‹ More</button><span id="libraryTitle"></span><button id="closeDetails" type="button" hidden aria-label="Close details">×</button></div><div id="libraryLoading" role="status">Opening your library…</div><iframe id="library" title="Kinsabots projects and memory" hidden></iframe><button id="libraryRetry" hidden>Try again</button></section>
+ <section id="moreView" class="surface moreSurface" aria-label="More" hidden><h1>Your workspace</h1><p class="muted">Projects, conversations and connections.</p><div class="moreLinks"><button data-library="project"><span class="moreIcon">▱</span><span><strong>Projects</strong><small>Goals, work and sources</small></span><b>›</b></button><button data-library="history"><span class="moreIcon">◷</span><span><strong>Conversations</strong><small>Previous Kinsabots chats</small></span><b>›</b></button><button data-library="tasks"><span class="moreIcon">✓</span><span><strong>Tasks</strong><small>Outcomes, next steps and inbox review</small></span><b>›</b></button><button data-library="hub"><span class="moreIcon">▱</span><span><strong>Connections</strong><small>Devices, accounts and service health</small></span><b>›</b></button></div><button id="moreConnect" class="secondary">Connection details</button><p id="installHint" hidden></p></section>
+ <aside id="attentionPane" aria-label="Current work"><h2>Needs you</h2><p class="muted">Decisions and work worth your attention.</p><div id="attentionItems"><p class="muted">Checking current work…</p></div><button data-library="tasks" class="secondary">All tasks</button></aside>
+ </div>
+ <nav class="tabs" aria-label="Kinsabots views"><button data-tab="main" aria-current="page"><span aria-hidden="true">◌</span>Main</button><button data-tab="tasks"><span aria-hidden="true">✓</span>Tasks</button><button data-tab="memory"><span aria-hidden="true">▤</span>Knowledge</button><button data-tab="more"><span aria-hidden="true">•••</span>More</button></nav>
+ </div>
+</div>
+<dialog id="connectionDialog"><div class="dialogBody"><button id="closeConnection" class="close" aria-label="Close connection details">×</button><img src="./icon.svg" width="48" height="48" alt=""><h2 id="connectionTitle">Your connection to Jarvis</h2><p id="connectionDetail">Connecting to your OpenClaw hub.</p><button id="connect" class="primary">Connect this device</button><button id="reconnect" class="secondary">Try again</button><button id="resetDemo" class="primary">Reset demo</button><p class="fine">Use sample details only. Reset clears your demo changes.</p></div></dialog>
+<dialog id="contextDialog"><div class="dialogBody"><h2>Change project context?</h2><p id="contextDetail"></p><button id="acceptContext" type="button" class="primary">Use selected project</button><button id="cancelContext" type="button" class="secondary">Keep current draft</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

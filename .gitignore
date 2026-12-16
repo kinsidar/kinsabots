@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+.env*
+*.sqlite*
+*.db*
+data/
+.venv/
+demo/
+!docs/demo/
+!docs/demo/*.js
