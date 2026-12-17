@@ -18,12 +18,15 @@ import chat
 import daily_review
 import knowledge
 import memory_library
+import planning
 import taskboard
 import workspace_search
 
 ASSETS = frozenset("""
 index.html library.html app.js agents.js agents.css devices-view.css devices-view.js gmail-connection.js
 icon.svg mac-intent.js memory-library.css memory-library.js mobile.css mobile.js
+planning.js planning.css design.css newsreader.woff2 Newsreader-OFL.txt coast.svg
+agenda.css agenda.js alerts.js daybook.js
 style.css taskboard.css taskboard.js workspace-routes.js workspace-search.js
 """.split())
 
@@ -33,6 +36,8 @@ def asset(name):
         return (ROOT / name).read_bytes()
     if name not in ASSETS:
         return None
+    if name.endswith('.woff2'):
+        return (SITE / name).read_bytes()
     content = (SITE / name).read_text(encoding='utf-8')
     if name.endswith('.html'):
         content = re.sub('<!-- demo-start -->.*?<!-- demo-end -->',
@@ -71,7 +76,8 @@ def api(path, body, enabled):
             next_step='Main uses your OpenClaw agent.' if enabled else 'Main is in local notebook mode.')])
     if path == 'gmail-connection' and body.get('action') == 'status':
         return dict(state='unavailable', message='Mail is disabled.')
-    handlers = {'tasks': taskboard.request, 'daily-review': daily_review.request,
+    handlers = {'today': planning.today, 'planning': planning.request,
+                'tasks': taskboard.request, 'daily-review': daily_review.request,
                 'memory-library': memory_library.request, 'workspace-search': workspace_search.request,
                 'knowledge-proposal': knowledge.request, 'knowledge-commit': knowledge.commit}
     store.require(path in handlers, 'This integration is unavailable in the community edition.')
@@ -110,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         data = asset(name)
         if data is None:
             return self.respond({}, 404)
-        mime = 'text/javascript' if name.endswith('.js') else mimetypes.guess_type(name)[0]
+        mime = {'.js':'text/javascript', '.woff2':'font/woff2'}.get(Path(name).suffix, mimetypes.guess_type(name)[0])
         return self.respond(data, 200, mime)
 
     def do_POST(self):

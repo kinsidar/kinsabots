@@ -1,6 +1,8 @@
 // Shared shell route contracts. Routes describe records; they never execute work.
 export function validRoute(value) {
   if (typeof value !== 'string' || value.length > 1800 || /[\x00-\x1f\\]/.test(value)) return false
+  if (/^brief\/[A-Za-z0-9_-]{1,60}\?(?:decision|goal)=[a-f0-9]{24}$/.test(value)) return true
+  if (/^skills(?:\?tab=(?:skills|goals|routines))?$/.test(value)) return true
   const [path, query = '', extra] = value.split('?')
   if (extra !== undefined) return false
   const params = new URLSearchParams(query)
@@ -23,6 +25,7 @@ export function validRoute(value) {
 
 export function routeInfo(route) {
   const path = String(route).split('?')[0]
+  if (path === 'skills') return {section:'library', title:'Skills & routines'}
   if (path === 'list' || path.startsWith('list/')) return {section:'library',title:path === 'list' ? 'Shopping lists' : 'Shopping trip'}
   if(path === 'search') return { section: 'library', title: 'Search workspace' }
   if (path === 'tasks' || path.startsWith('task/')) return { section: 'tasks', title: path === 'tasks' ? 'Tasks' : 'Task details' }

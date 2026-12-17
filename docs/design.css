@@ -1,0 +1,134 @@
+/* Shared paper, ink and type for the shell and its same-origin workspace. */
+@font-face {
+  font-family: Newsreader;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./newsreader.woff2") format("woff2");
+}
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fcfaf5,#171d1c);
+  --card: light-dark(#fffefb,#202928);
+  --text: light-dark(#202e2b,#edf1ec);
+  --muted: light-dark(#586860,#b0bdb7);
+  --border: light-dark(#dfdfd5,#34423f);
+  --pine: light-dark(#12574f,#9edcca);
+  --light: light-dark(#dfefe8,#253f39);
+  --side: light-dark(#f3f1e9,#121817);
+  --hover: light-dark(#ecebe3,#2b3633);
+  --soft: light-dark(#f5f3ed,#222b29);
+  --action-ink: light-dark(#fff,#11342d);
+  --warm: light-dark(#984923,#ffb487);
+  --warm-bg: light-dark(#f9e9d5,#432e23);
+  --rule: light-dark(#c7cec5,#495b55);
+  --display: Newsreader, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --paper: var(--bg);
+  --line: var(--border);
+  --panel: var(--card);
+  --ink: var(--text);
+  --accent-ink: var(--action-ink);
+  --focus: light-dark(#237b73,#8edccb);
+  --shadow: 0 5px 18px #102a2110,0 1px 3px #102a2107;
+  accent-color: var(--pine);
+  scrollbar-color: var(--rule) transparent;
+  caret-color: var(--pine);
+}
+body {font-family:var(--sans);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+::selection{background:light-dark(#c4e4d7,#335d55);color:var(--text)}
+:where(input,textarea)::placeholder{color:var(--muted);opacity:1}
+:where(button,summary,a,input,select,textarea){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:where(h1,h2,h3){text-wrap:balance;scroll-margin-top:5rem;overflow-wrap:anywhere}
+:where(time,.tag,.count,.stamp){font-variant-numeric:tabular-nums}
+:where(button,a,input,textarea,select,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--focus);outline-offset:3px;scroll-margin-block:1rem
+}
+a{text-underline-offset:.19em}
+dialog{overscroll-behavior:contain;background:var(--card);color:var(--text)}
+dialog::backdrop{background:light-dark(#16261f50,#0509079c)}
+button:not(:disabled),summary{cursor:pointer}
+:where(button,a){transition:background-color .16s,color .16s,border-color .16s}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {scroll-behavior:auto!important;animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}
+}
+
+/* Shared library controls and the standalone hub. */
+.embeddedLibrary #main {
+  width:min(100%,1024px);margin:0 auto;padding:30px 32px 64px;
+  overflow-wrap:anywhere;min-width:0
+}
+#main h1,.embeddedLibrary #main .heading h1 {
+  font:560 36px/1.12 var(--display);letter-spacing:-.033em;
+  margin:0;text-wrap:balance
+}
+#main .heading{margin:0 0 25px;align-items:center}
+#main .heading>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+#main .heading .eyebrow{
+  order:2;font:400 14px/1.5 var(--sans);text-transform:none;color:var(--muted);letter-spacing:-.005em
+}
+#main :where(h2,h3){letter-spacing:-.02em}
+#main .sub{margin:29px 0 14px}
+#main :where(.sub,.chattop) a{color:var(--pine);font-weight:560;min-height:40px}
+#main .find{background:var(--card);border-color:var(--rule);border-radius:12px;min-height:48px;gap:10px;padding:5px 14px;color:var(--muted)}
+#main .find:focus-within,.field :is(input,textarea,select):focus-visible{
+  border-color:var(--focus);outline:2px solid color-mix(in srgb,var(--focus) 23%,transparent);outline-offset:1px
+}
+:where(#layout,#modal) .solid{background:var(--pine);color:var(--action-ink);border:1px solid transparent}
+:where(#layout,#modal) .pill{background:var(--card);border-color:var(--border);color:var(--text)}
+#layout :where(.solid,.pill),#modal :where(.solid,.pill){border-radius:11px;min-height:42px;padding:9px 15px;line-height:1.35;font-size:14px;font-weight:580}
+:where(#layout,#modal) .text{color:var(--pine);font-weight:560}
+#layout .mini,#modal .mini{color:var(--muted);border-radius:10px;min-width:39px;min-height:39px}
+#modal{border:1px solid var(--border);border-radius:21px;box-shadow:0 18px 66px #1125212b}
+#modal .panel{background:var(--card);color:var(--text)}
+#modal .panel h2,.dialogBody h2{font:560 27px/1.2 var(--display);letter-spacing:-.025em}
+#modal .field :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  background:var(--bg);border-color:var(--rule);border-radius:10px;min-height:45px;color:var(--text)
+}
+#main :where(.note,.empty){background:var(--soft);color:var(--text);border-radius:13px}
+#main .item{padding:17px 8px;gap:15px;min-width:0;min-height:64px}
+#main .item .fill{min-width:0}
+#main .item b{font-size:16px;font-weight:570;letter-spacing:-.014em}
+#main .item small{font-size:13px;color:var(--muted);line-height:1.5}
+#main .item>svg{color:var(--muted)}
+#main .item .badge{border-radius:12px}
+#main .tag{font-weight:550;letter-spacing:0}
+#main .tag:is(.approval,.input,.unavailable,.failed){background:var(--warm-bg);color:var(--warm)}
+#main .tag:is(.running,.review){background:var(--light);color:var(--pine)}
+#main .answer{max-width:73ch;font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+#main .answer pre{max-width:100%;overflow:auto}
+#sidebar{background:var(--side);border-color:var(--border)}
+#sidebar .brand,.workspaceBrand{font:600 26px/1 var(--display);letter-spacing:-.035em}
+#sidebar .nav{border-radius:10px;min-height:44px}
+#sidebar .nav.current{background:var(--light);color:var(--pine)}
+#header{background:var(--bg);border-color:var(--border)}
+@media(hover:hover){
+  #layout .pill:hover,#modal .pill:hover,#layout .mini:hover,#modal .mini:hover,#main .item:hover{background:var(--hover);color:var(--text)}
+  #layout .solid:hover,#modal .solid:hover{background:color-mix(in srgb,var(--pine) 90%,var(--text));color:var(--action-ink)}
+}
+@media(max-width:740px){
+  .embeddedLibrary #main{padding:23px 19px 48px}
+  #main h1,.embeddedLibrary #main .heading h1{font-size:30px}
+  #main .heading{gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  #main .heading>div:first-child{max-width:100%}
+  #main .heading .eyebrow{font-size:13px}
+  #layout :where(.solid,.pill),#modal :where(.solid,.pill){min-height:44px;padding:9px 12px}
+  #layout .mini,#modal .mini{min-width:42px;min-height:44px}
+  #main .item{padding:15px 2px;gap:11px}
+  #main .item b{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+}
+@media(max-width:360px){
+  .embeddedLibrary #main{padding:18px 14px 42px}
+  #main .item{gap:8px}
+}
+#main #taskSearch{padding:0;gap:0}
+#main :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+@media(max-width:760px){
+ #phone{background:var(--bg);color:var(--text)}
+ #phone .nav{min-height:44px;color:var(--muted)}
+ #phone .nav.current{color:var(--pine);background:var(--light)}
+}
+@media(max-width:580px){
+ #phone .nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #phone .nav svg{width:20px;height:20px}
+}

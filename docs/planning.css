@@ -1,0 +1,58 @@
+/* Shared by project, task and recipe views. */
+.planPanel,.taskDetail,.taskCard,.planIntro{min-width:0;overflow-wrap:anywhere}
+#main :where(.planIntro,.planRow p,.planHistory p){line-height:1.55;max-width:68ch;white-space:pre-wrap;margin:8px 0 15px}
+#main .chattop:has(a[href="#project"]){margin-bottom:14px}
+#main .planIntro{color:var(--muted);margin:0 0 18px;font-size:16px}
+.planPanel .sub,.task .chattop,.taskCard .row,.skills .heading{flex-wrap:wrap}
+#main .planPanel .sub{margin:26px 0 4px}
+#main :where(.planPanel .sub h2,.planGroup,.taskGroup>.sub h2){font:550 26px/1.14 var(--display);letter-spacing:-.025em;margin:0}
+#main .planGroup{margin:32px 0 0}
+#main .planPanel .tools{gap:4px 10px}
+#main .planPanel .text{min-height:44px;padding-inline:3px}
+.planTabs{display:flex;flex-wrap:wrap;gap:2px 24px;margin:0 0 18px;border-bottom:1px solid var(--border)}
+#main .planTabs a{display:flex;align-items:center;min-height:46px;font-size:15px;font-weight:530;color:var(--muted);border-bottom:2px solid transparent}
+#main .planTabs [aria-current]{font-weight:640;color:var(--pine);border-color:currentColor}
+.planRow,.taskCard{padding:18px 0;border-bottom:1px solid var(--border);scroll-margin-block:18px}
+.planRow:focus{outline:2px solid var(--focus);outline-offset:5px}
+#main :where(.planRow,.taskCard) h3{margin:4px 0 0;font-size:18px;line-height:1.35;font-weight:600;letter-spacing:-.015em}
+#main :where(.planMeta,.planRow small,.taskCard small){font-size:14px;line-height:1.45;color:var(--muted);margin:3px 0 5px;display:block}
+#main .planRow .taskCard{padding:0 0 10px;border:0}
+.planAnswer strong,.stepHint b,.taskCue strong{font-weight:620;color:var(--pine);margin-right:5px}
+#main .planLink{color:var(--pine);font-size:14px;display:inline-flex;max-width:100%;align-items:center;gap:7px;font-weight:560}
+#main .planLink svg{flex:none}
+#main.task .planLink{min-height:42px;margin:0 0 8px}
+#main .stepFocus{
+ display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:center;gap:0 12px;
+ min-height:48px;padding-block:6px;text-decoration:none;color:var(--text);font-size:16px;line-height:1.4
+}
+.stepFocus>svg{grid-column:2;grid-row:1/4;color:var(--muted)}
+.stepFocus strong{font-weight:590;letter-spacing:-.01em}
+.stepHint{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#main .groupedTasks .stepFocus strong{color:var(--pine)}
+.planHistory,.taskActivity{margin:5px 0;padding:0;border:0}
+.planHistory summary,.taskActivity summary{cursor:pointer;min-height:44px;color:var(--pine);font-size:14px;line-height:1.4;font-weight:560;padding:12px 0}
+#main .taskDetail{margin:18px 0;max-width:72ch}
+#main .taskDetail h2{font:600 15px/1.4 var(--sans);color:var(--pine);letter-spacing:0;margin:20px 0 5px}
+#main .taskDetail p{font-size:16px;color:var(--text);margin:0;line-height:1.5}
+#main .taskDetail .taskCue{padding:14px 16px;background:var(--light);border-radius:11px;margin:16px 0;line-height:1.4}
+#main .taskDetail .taskCue p{margin:5px 0 0;font-size:15px}
+#main .taskDetail .agentShare{margin:12px 0}
+#main .workspaceEmpty,#main .inboxCard{background:var(--soft);border:1px solid var(--border);border-radius:15px;padding:20px}
+#main .workspaceTabs .selected{background:var(--pine);color:var(--action-ink);border-color:var(--pine)}
+#main .inboxMessage{border-color:var(--border)}
+#planSteps{border:0;margin:8px 0 16px;padding:0;min-width:0;max-height:256px;overflow:auto}
+#planSteps legend{padding:0;color:var(--pine);font-size:14px}
+#planSteps label{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+#planSteps input{flex:none;width:19px;height:19px;margin:0}
+@media(hover:hover){
+ #main :where(.stepFocus:hover strong,.planTabs a:hover,.planLink:hover,.planHistory summary:hover){text-decoration:underline;text-underline-offset:3px}
+}
+@media(max-width:600px){
+ #main :where(.planPanel .sub h2,.planGroup,.taskGroup>.sub h2){font-size:23px}
+ #main :where(.planRow,.taskCard) h3{font-size:17px}
+ #main .planPanel .sub{margin-top:20px}
+ .planRow,.taskCard{padding:14px 0}
+ .task .chattop .tools{gap:3px}
+ .planTabs{gap:2px 20px}
+ #main .workspaceEmpty,#main .inboxCard{padding:16px}
+}

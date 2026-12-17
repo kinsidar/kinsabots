@@ -1,3 +1,4 @@
+import {mountDaybook} from './daybook.js'
 import {createMainClient} from './demo/gateway.js'
 const fetch=(...args)=>window.workspaceRequest(...args)
 const demo=document.documentElement.dataset.mode==='demo'
@@ -20,8 +21,25 @@ function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTi
 function notice(text){$('notice').textContent=text;$('notice').hidden=!text}
 function showConnection(){renderConnection();$('connectionDialog').showModal()}
 function sizing(){const e=$('message');e.style.height='auto';e.style.height=Math.min(150,e.scrollHeight)+'px'}
-function viewport(){const v=window.visualViewport;const height=v?.height||innerHeight;lastHeight=Math.max(lastHeight,innerHeight);document.documentElement.style.setProperty('--app-height',height+'px');document.documentElement.style.setProperty('--app-top',(v?.offsetTop||0)+'px');document.body.classList.toggle('keyboard-open',lastHeight-height>140)}
-window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);addEventListener('resize',viewport);addEventListener('orientationchange',()=>{lastHeight=innerHeight;setTimeout(()=>{lastHeight=innerHeight;viewport()},300)});viewport()
+let lastWidth=innerWidth
+function viewport(){
+ const v=window.visualViewport,height=v?.height||innerHeight
+ const editing=document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio],[type=file]),[contenteditable=true]')
+ // A resized desktop window or rotated phone should never strand the navigation.
+ if(!editing||innerWidth!==lastWidth)lastHeight=innerHeight
+ else lastHeight=Math.max(lastHeight,innerHeight)
+ lastWidth=innerWidth
+ document.documentElement.style.setProperty('--app-height',height+'px')
+ document.documentElement.style.setProperty('--app-top',(v?.offsetTop||0)+'px')
+ document.body.classList.toggle('keyboard-open',Boolean(editing&&lastHeight-height>140))
+}
+window.visualViewport?.addEventListener('resize',viewport)
+window.visualViewport?.addEventListener('scroll',viewport)
+addEventListener('resize',viewport)
+addEventListener('focusin',viewport)
+addEventListener('focusout',()=>requestAnimationFrame(viewport))
+addEventListener('orientationchange',()=>{lastHeight=innerHeight;setTimeout(()=>{lastHeight=innerHeight;viewport()},300)})
+viewport()
 
 function openDatabase(){if(demo){database=true;return}return new Promise((resolve,reject)=>{const request=indexedDB.open('kinsabots-community-mobile-drafts',1);request.onupgradeneeded=()=>request.result.createObjectStore('state');request.onerror=()=>reject(Error('Draft storage unavailable'));request.onsuccess=()=>{database=request.result;resolve()}})}
 function readSaved(){if(demo)return {};return new Promise((resolve,reject)=>{const request=database.transaction('state').objectStore('state').get('main');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(Error('Draft read failed'))})}
@@ -68,9 +86,9 @@ async function attachReference(ref,project){
 function renderPhotos(){photoURLs.forEach(url=>URL.revokeObjectURL(url));photoURLs=[];const host=$('photos');host.replaceChildren();for(const image of draft.images){const item=node('div',undefined,'photo'),preview=node('img');const url=URL.createObjectURL(image.blob);photoURLs.push(url);preview.src=url;preview.alt=image.name;const remove=button('×',()=>{draft.images=draft.images.filter(i=>i.id!==image.id);changed();renderPhotos()},'');remove.setAttribute('aria-label','Remove '+image.name);item.append(preview,remove,node('small',image.name));host.append(item)}}
 async function addPhotos(files){if(files.length)toast("This edition supports text messages only.")}
 
-function sourceRoute(href){try{const url=new URL(href,location.href);if(url.hostname!==location.hostname)return null;if(url.origin===location.origin&&(url.pathname==='/library'||url.pathname.endsWith('/library.html'))||url.protocol==='http:'&&url.port==='8474'&&url.pathname==='/'){const route=url.hash.slice(1);return !url.search&&validRoute(route)?route:null}}catch{}return null}
+function sourceRoute(href){try{const url=new URL(href,location.href);if(url.hostname!==location.hostname)return null;if(url.origin===location.origin&&(url.pathname==='/library'||url.pathname.endsWith('/library.html'))){const route=url.hash.slice(1);return !url.search&&validRoute(route)?route:null}}catch{}return null}
 function safeLink(raw){try{const url=new URL(raw,location.href);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url:null}catch{return null}}
-function inlineText(host,text){const pattern=/\[([^\]\n]{1,200})\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;let offset=0;for(const match of text.matchAll(pattern)){host.append(document.createTextNode(text.slice(offset,match.index)));if(match[1]){const route=sourceRoute(match[2]),url=safeLink(match[2]);if(route){const a=node('a',match[1]);a.href='/library#'+route;a.addEventListener('click',event=>{event.preventDefault();openLibrary(route,undefined,{detail:true})});host.append(a)}else if(url){const a=node('a',match[1]);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';host.append(a)}else host.append(document.createTextNode(match[1]))}else host.append(node(match[3]?'code':match[4]?'strong':'em',match[3]||match[4]||match[5]));offset=match.index+match[0].length}host.append(document.createTextNode(text.slice(offset)))}
+function inlineText(host,text){const pattern=/\[([^\]\n]{1,200})\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;let offset=0;for(const match of text.matchAll(pattern)){host.append(document.createTextNode(text.slice(offset,match.index)));if(match[1]){const route=sourceRoute(match[2]),url=safeLink(match[2]);if(route){const a=node('a',match[1]);a.href='#'+route;a.addEventListener('click',event=>{event.preventDefault();openLibrary(route,undefined,{detail:true})});host.append(a)}else if(url){const a=node('a',match[1]);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';host.append(a)}else host.append(document.createTextNode(match[1]))}else host.append(node(match[3]?'code':match[4]?'strong':'em',match[3]||match[4]||match[5]));offset=match.index+match[0].length}host.append(document.createTextNode(text.slice(offset)))}
 function prose(host,text){const parts=String(text||'').slice(0,200000).split(/(```[^\n]*\n[\s\S]*?```)/g);for(const part of parts){if(!part)continue;if(part.startsWith('```')){const code=node('code',part.replace(/^```[^\n]*\n/,'').replace(/```$/,'')),pre=node('pre');pre.append(code);host.append(pre);continue}let paragraph=[],list=null;const flush=()=>{if(paragraph.length){const p=node('p');inlineText(p,paragraph.join('\n'));host.append(p);paragraph=[]}};for(const line of part.split('\n')){const heading=line.match(/^#{1,6}\s+(.+)$/),bullet=line.match(/^\s*(?:([-*])|\d+[.)])\s+(.+)$/);if(heading){flush();list=null;const h=node('h3');inlineText(h,heading[1]);host.append(h)}else if(bullet){flush();const tag=bullet[1]?'ul':'ol';if(!list||list.tagName.toLowerCase()!==tag){list=node(tag);host.append(list)}const item=node('li');inlineText(item,bullet[2]);list.append(item)}else if(!line.trim()){flush();list=null}else{list=null;paragraph.push(line)}}flush()}}
 function imageURL(value){if(typeof value!=='string')return null;if(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)&&value.length<=16*1024*1024+40)return value;try{const url=new URL(value,location.href);return url.protocol==='blob:'&&url.origin===location.origin?url.href:null}catch{return null}}
 let historyImageGeneration=0,historyRenderSignature=''
@@ -168,17 +186,27 @@ async function loadEarlier(){
  finally{loadingEarlier=false;renderHistoryBoundary()}
 }
 
-let attentionChecking=false
-async function refreshAttention(){
- if(attentionChecking||document.hidden)return;attentionChecking=true
- try{
-  const response=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json','X-Kinsabots':'1'},body:JSON.stringify({action:'list',status:'active',limit:50}),cache:'no-store'});if(!response.ok)throw Error()
-  const value=await response.json(),host=$('attentionItems'),tasks=(value.tasks||value.items||[])
-  const ranked=tasks.map(task=>({task,score:(task.status==='review'?100:0)+(task.overdue?80:0)+(task.due_today?60:0)+(task.priority==='important'?40:0)+(task.status==='waiting'?20:0)})).sort((a,b)=>b.score-a.score).slice(0,4)
-  host.replaceChildren()
-  if(!ranked.length)host.append(node('p','No active tasks. You can add a commitment from Tasks.','muted'))
-  for(const {task} of ranked){const row=node('article',undefined,'attentionItem');row.append(node('span',task.overdue?'Overdue':task.due_today?'Due today':task.status==='waiting'?'Waiting':task.status==='review'?'Needs review':task.due?'Due '+task.due:'Active task','attentionState'),button(task.title,()=>openLibrary('task/'+task.id,undefined,{detail:true}),'attentionTitle'));if(task.next_action)row.append(node('p',task.next_action));host.append(row)}
- }catch{$('attentionItems').replaceChildren(node('p','Current tasks could not be checked. Open Tasks to retry.','muted'))}finally{attentionChecking=false}
+async function request(path,body){
+ const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Kinsabots':'1'},body:JSON.stringify(body),cache:'no-store'})
+ if(!response.ok)throw Error('Workspace unavailable.')
+ return response.json()
+}
+async function openDraft(text,project){
+ if(typeof text!=='string'||!text.trim()||text.length>8000||project===undefined)return
+ if(outgoing||sending||contextChoice||contextBusy||draft.text.trim()||draft.images.length||draft.references?.length){
+  switchTab('main');toast('Your current draft is still here. Finish it before preparing a new one.');return
+ }
+ if(!await chooseProject(project))return
+ if(draft.text.trim()||draft.images.length||draft.references?.length||sending||outgoing)return
+ draft.text=text.trim();draft.id=uid()
+ await save().catch(()=>toast('Couldn’t save this draft to your device.'))
+ restoreComposer();switchTab('main');$('message').focus()
+}
+const calendar=mountDaybook({demo,request,openLibrary,goCalendar,openDraft,switchTab,toast})
+const refreshAttention=calendar.refresh
+$('skip').onclick=()=>{
+ const views={today:$('todayView'),calendar:$('calendarView'),main:$('conversation'),more:$('moreView').querySelector('button')}
+ ;(views[tab]||$('library')).focus()
 }
 async function checkBuild(){
  if(document.hidden)return
@@ -186,6 +214,7 @@ async function checkBuild(){
 }
 async function safeRefresh(){
  if(refreshInProgress)return
+ if(calendar.hasEdits()){switchTab('today');toast('Save or cancel your new task before refreshing.');return}
  const blocked=()=>sending||outgoing||contextChoice||contextBusy||(state.activeRuns||[]).length||(state.questions||[]).length||(state.approvals||[]).length
  if(blocked()){toast('Finish the current send, run or decision before refreshing. Your workspace is still here.');return}
  refreshInProgress=true
@@ -211,25 +240,67 @@ setInterval(()=>{checkBuild();refreshAttention()},60000)
 
 function libraryVisibility(){ $('mainView').inert=detailOpen&&innerWidth<980;if(libraryReady)$('library').contentWindow.postMessage({type:'kinsabots:visibility',visible:!$('libraryView').hidden&&!document.hidden},location.origin)}
 function routeHash(route,detail=false){const hash=detail?'main?inspect='+encodeURIComponent(route):route;if(location.hash.slice(1)!==hash)history.pushState(null,'','#'+hash);handledLocation=location.href}
+// The Mac sidebar uses the same destinations and order as the phone.
+const rail=document.querySelector('#workspaceNav nav')
+for(const button of document.querySelectorAll('.tabs [data-tab]:not([data-tab=more])'))rail.append(button.cloneNode(true))
+$('workspaceNav').append(document.querySelector('#moreView .moreLinks').cloneNode(true))
+
+const calendarRoutes={week:'calendar','30':'30-days',month:'month'}
+let calendarMode='week'
+function goCalendar(mode){
+ switchTab('calendar',{mode,focus:tab!=='calendar'})
+}
 function navigationState(section,title){
- $('pageTitle').textContent=title;document.title=title+' · Kinsabots';$('pageSubtitle').textContent=section==='main'?'Your ongoing conversation':'Your workspace'
- $('libraryBack').hidden=section!=='library'||libraryRoute==='agents'
- const agentsButton=document.querySelector('#workspaceNav [data-library="agents"]')
- if(section==='library'&&libraryRoute==='agents')agentsButton?.setAttribute('aria-current','page')
- else agentsButton?.removeAttribute('aria-current')
- for(const b of document.querySelectorAll('[data-tab]')){const current=b.dataset.tab===section||(section==='library'&&b.dataset.tab==='more');if(current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+ $('shell').dataset.section=section
+ $('pageTitle').textContent=title
+ document.title=title+' · Kinsabots'
+ $('pageSubtitle').textContent=section==='main'?'Your ongoing conversation':'Your workspace'
+ const path=libraryRoute.split(/[/?]/)[0]
+ let destination=section
+ if(section==='projects')destination='project'
+ if(section==='library'){
+  if(['chat','thread','topic','t3'].includes(path))destination='history'
+  else if(path==='list')destination='project'
+  else destination=path
+ }
+ const phoneTab=['today','main','tasks','calendar'].includes(section)?section:'more'
+ for(const control of document.querySelectorAll('.tabs [data-tab],#workspaceNav button')){
+  const current=control.closest('.tabs')?phoneTab:destination
+  if((control.dataset.tab||control.dataset.library)===current)control.setAttribute('aria-current','page')
+  else control.removeAttribute('aria-current')
+ }
 }
 function switchTab(value,options={}){
- if(['tasks','projects','memory'].includes(value)){openLibrary(({tasks:'tasks',projects:'project',memory:'memory'})[value],value,options);return}
- tab=value;detailOpen=false;libraryNavigationTarget=null;libraryViewMode='full';$('workspaceContent').classList.remove('inspecting');$('mainView').hidden=value!=='main';$('moreView').hidden=value!=='more';$('libraryView').hidden=true;$('attentionPane').hidden=value!=='main';$('closeDetails').hidden=true
- navigationState(value,value==='main'?'Main':'Your workspace');libraryVisibility();if(options.history!==false)routeHash(value)
- if(value==='main')sizing();if(options.focus!==false)$('pageTitle').focus({preventScroll:true})
+ if(value==='tasks'){openLibrary('tasks',undefined,{...options,detail:false});return}
+ const entering=tab!==value
+ if(value==='calendar'&&Object.hasOwn(calendarRoutes,options.mode))calendarMode=options.mode
+ tab=value
+ detailOpen=false
+ libraryNavigationTarget=null
+ libraryViewMode='full'
+ $('workspaceContent').classList.remove('inspecting')
+ $('todayView').hidden=value!=='today'
+ $('mainView').hidden=value!=='main'
+ $('calendarView').hidden=value!=='calendar'
+ $('moreView').hidden=value!=='more'
+ $('libraryView').hidden=true
+ $('attentionPane').hidden=value!=='main'
+ $('closeDetails').hidden=true
+ navigationState(value,({today:'Today',main:'Main',calendar:'Calendar',more:'More'})[value])
+ libraryVisibility()
+ if(options.history!==false)routeHash(value==='calendar'?calendarRoutes[calendarMode]:value)
+ if(value==='main'){sizing();scrollBottom()}
+ if(value==='calendar')calendar.open(calendarMode)
+ if((value==='today'||(value==='calendar'&&entering)||value==='main')&&document.documentElement.dataset.kinsabotsShell==='ready')queueMicrotask(refreshAttention)
+ if(options.focus!==false)$('pageTitle').focus({preventScroll:true})
 }
 function openLibrary(route,selected,options={}){
  if(!validRoute(route)){toast('That workspace link is unavailable.');return}
- const info=routeInfo(route),detail=options.detail===true||(detailOpen&&tab==='main')
+ const info=routeInfo(route),detail=options.detail??(detailOpen&&tab==='main')
+ $('todayView').hidden=true
+ $('calendarView').hidden=true
  libraryRoute=route;libraryNavigationTarget=route;detailOpen=detail;libraryViewMode=detail?'detail':'full';tab=detail?'main':info.section
- $('workspaceContent').classList.toggle('inspecting',detail);$('mainView').hidden=!detail;$('moreView').hidden=true;$('libraryView').hidden=false;$('attentionPane').hidden=true;$('closeDetails').hidden=!detail;$('libraryBack').hidden=detail||info.section!=='library';$('libraryTitle').textContent=info.title
+ $('workspaceContent').classList.toggle('inspecting',detail);$('mainView').hidden=!detail;$('moreView').hidden=true;$('libraryView').hidden=false;$('attentionPane').hidden=true;$('closeDetails').hidden=!detail;$('libraryTitle').textContent=info.title
  navigationState(tab,detail?'Main':info.title)
  if(options.history!==false)routeHash(route,detail)
  if(!libraryStarted){libraryStarted=true;$('library').src='./library.html#'+route;libraryWaiting()}else if(libraryReady)$('library').contentWindow.postMessage({type:'kinsabots:navigate',route},location.origin)
@@ -238,19 +309,26 @@ function openLibrary(route,selected,options={}){
 async function restoreRoute(){
  if(handledLocation===location.href)return
  handledLocation=location.href
- const hash=location.hash.slice(1)||'main'
+ const hash=location.hash.slice(1)||'today'
+ if(['calendar','agenda','month','30-days'].includes(hash)){
+  switchTab('calendar',{history:false,focus:false,mode:hash==='30-days'?'30':hash==='month'?'month':'week'})
+  return
+ }
  if(hash.startsWith('main?')){const params=new URLSearchParams(hash.slice(5)),inspect=params.get('inspect'),project=params.get('project'),source=params.get('source');if(inspect&&validRoute(inspect)){openLibrary(inspect,undefined,{detail:true,history:false});return}switchTab('main',{history:false,focus:false});if(source){await attachKnowledge({id:source,content_hash:params.get('hash')});return}if(project&&/^[A-Za-z0-9_-]{1,60}$/.test(project)){try{const response=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','X-Kinsabots':'1'},body:'{}'}),value=await response.json(),item=(value.projects||[]).find(p=>p.id===project);if(item&&await chooseProject({id:item.id,name:item.name})){draft.id=uid();await save();restoreComposer()}}catch{toast('The project could not be loaded. Your draft is still here.')}}return}
- if(hash==='main'||hash==='more'){switchTab(hash,{history:false,focus:false});return}
- if(validRoute(hash)){openLibrary(hash,undefined,{history:false});return}
+ if(hash==='main'||hash==='more'||hash==='today'){switchTab(hash,{history:false,focus:false});return}
+ if(validRoute(hash)){openLibrary(hash,undefined,{history:false,detail:false});return}
  switchTab('main',{history:false,focus:false})
 }
 addEventListener('hashchange',restoreRoute)
 addEventListener('popstate',restoreRoute)
-addEventListener('visibilitychange',libraryVisibility)
+addEventListener('visibilitychange',()=>{
+ libraryVisibility()
+ if(!document.hidden)refreshAttention()
+})
 addEventListener('resize',libraryVisibility)
-function showReviewCount(count){const badge=$('reviewCount');badge.textContent=String(count);badge.hidden=!count;$('knowledgeReviews').setAttribute('aria-label',count?'Review sources and proposed knowledge, '+count+' pending':'Review sources and proposed knowledge')}
+function showReviewCount(count,captures=0){$('knowledgeReviews').hidden=!count;$('pendingKnowledge').textContent=count||captures?count+' pending · '+captures+' captured':'All reviewed';const badge=$('reviewCount');badge.textContent=String(count);badge.hidden=!count;$('knowledgeReviews').setAttribute('aria-label',count?'Review sources and proposed knowledge, '+count+' pending':'Review sources and proposed knowledge')}
 let reviewChecking=false
-async function refreshReviewCount(){if(reviewChecking||document.hidden)return;reviewChecking=true;try{const values=await Promise.all(['/api/knowledge-proposal','/api/daily-review'].map(async path=>{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Kinsabots':'1'},body:JSON.stringify({action:'list',limit:1}),cache:'no-store'});if(!response.ok)throw Error();return response.json()}));if(values.every(value=>Number.isInteger(value.count)&&value.count>=0))showReviewCount(values[0].count)}catch{$('reviewCount').hidden=true;$('knowledgeReviews').setAttribute('aria-label','Review sources and proposed knowledge; count unavailable')}finally{reviewChecking=false}}
+async function refreshReviewCount(){if(reviewChecking||document.hidden)return;reviewChecking=true;try{const values=await Promise.all(['/api/knowledge-proposal','/api/daily-review'].map(async path=>{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Kinsabots':'1'},body:JSON.stringify({action:'list',limit:1}),cache:'no-store'});if(!response.ok)throw Error();return response.json()}));if(values.every(value=>Number.isInteger(value.count)&&value.count>=0))showReviewCount(values[0].count,values[1].count)}catch{$('reviewCount').hidden=true;$('knowledgeReviews').setAttribute('aria-label','Review sources and proposed knowledge; count unavailable')}finally{reviewChecking=false}}
 $('knowledgeReviews').addEventListener('click',()=>{refreshReviewCount();openLibrary('reviews','memory')})
 setInterval(refreshReviewCount,30000)
 addEventListener('focus',refreshReviewCount)
@@ -264,7 +342,7 @@ function retryLibrary(){
  const previous=$('library'),replacement=previous.cloneNode(false)
  replacement.src='./library.html#'+libraryRoute;previous.replaceWith(replacement)
 }
-addEventListener('message',async event=>{if(event.origin!==location.origin||event.source!==$('library').contentWindow||!event.data||typeof event.data!=='object')return;const value=event.data;if(value.type==='kinsabots:ready'){libraryReady=true;clearTimeout(libraryTimer);$('library').hidden=false;$('libraryLoading').hidden=true;$('libraryRetry').hidden=true;$('library').contentWindow.postMessage({type:'kinsabots:navigate',route:libraryRoute},location.origin);libraryVisibility()}else if(value.type==='kinsabots:route'&&validRoute(value.route)){if($('libraryView').hidden||libraryNavigationTarget&&libraryNavigationTarget!==value.route)return;libraryNavigationTarget=null;libraryRoute=value.route;const info=routeInfo(value.route);$('libraryTitle').textContent=info.title;if(!detailOpen){tab=info.section;navigationState(tab,info.title)}routeHash(value.route,detailOpen)}else if(value.type==='kinsabots:refresh-ready'){refreshRequests.get(value.requestId)?.(value)}else if(value.type==='kinsabots:reviews'&&Number.isInteger(value.count)&&value.count>=0){showReviewCount(value.count)}else if(value.type==='kinsabots:main'){switchTab('main')}else if(value.type==='kinsabots:handoff'){
+addEventListener('message',async event=>{if(event.origin!==location.origin||event.source!==$('library').contentWindow||!event.data||typeof event.data!=='object')return;const value=event.data;if(value.type==='kinsabots:ready'){libraryReady=true;clearTimeout(libraryTimer);$('library').hidden=false;$('libraryLoading').hidden=true;$('libraryRetry').hidden=true;$('library').contentWindow.postMessage({type:'kinsabots:navigate',route:libraryRoute},location.origin);libraryVisibility()}else if(value.type==='kinsabots:route'&&validRoute(value.route)){if($('libraryView').hidden||libraryNavigationTarget&&libraryNavigationTarget!==value.route)return;libraryNavigationTarget=null;libraryRoute=value.route;const info=routeInfo(value.route);$('libraryTitle').textContent=info.title;if(!detailOpen){tab=info.section;navigationState(tab,info.title)}routeHash(value.route,detailOpen)}else if(value.type==='kinsabots:refresh-ready'){refreshRequests.get(value.requestId)?.(value)}else if(value.type==='kinsabots:reviews'&&Number.isInteger(value.count)&&value.count>=0){showReviewCount(value.count,value.captures)}else if(value.type==='kinsabots:main'){switchTab('main')}else if(value.type==='kinsabots:handoff'){
  const source=value.source
  if(typeof value.text!=='string'||!value.text.trim()||value.text.length>8000||!source||!validRoute(source.route)||!source.route.startsWith('chat/')||typeof source.label!=='string'||source.label.length>150)return
  const label=source.label.replace(/[\[\]\r\n]/g,' ').trim()||'Kinsabots conversation'
@@ -273,6 +351,11 @@ addEventListener('message',async event=>{if(event.origin!==location.origin||even
  if(next.length>16000){toast('Shorten your Main draft before adding this excerpt.');return}
  draft.text=next;draft.id=uid();save().catch(()=>toast('The excerpt could not be saved on this device.'))
  restoreComposer();switchTab('main');$('message').focus();toast('Reviewed excerpt added to your draft. Nothing has been sent.')
+ }else if(value.type==='kinsabots:plan-changed'){
+ refreshAttention()
+ }else if(value.type==='kinsabots:skill-draft'){
+ if($('libraryView').hidden||!libraryReady)return
+ await openDraft(value.text,projectReference(value.project??null))
  }else if(value.type==='kinsabots:task'){
  const task=value.task,project=projectReference(task?.project)
  if(!task||task.kind!=='task'||typeof task.id!=='string'||!/^[a-f0-9]{24}$/.test(task.id)||!Number.isInteger(task.rev)||task.rev<1||typeof task.title!=='string'||task.title.length>160||project===undefined)return
@@ -338,13 +421,13 @@ function startClient(){
  unsubscribe?.();client?.disconnect()
  client=createMainClient()
  unsubscribe=client.subscribe(next=>{if(generation===clientEpoch)received(next)})
- Promise.resolve(client.connect()).catch(error=>{if(generation===clientEpoch)received({connection:'error',error:error.message||'Main could not be reached. Check this device’s network, Tailscale and the hub connection.',messages:state.messages||[],activeRuns:[]})})
+ Promise.resolve(client.connect()).catch(error=>{if(generation===clientEpoch)received({connection:'error',error:error.message||'Main could not be reached. Check the local workspace connection.',messages:state.messages||[],activeRuns:[]})})
 }
 
 async function connectDevice(){startClient();$('connectionDialog').close()}
-async function boot(){try{await openDatabase();const saved=await readSaved();if(saved?.draft&&typeof saved.draft.text==='string'&&Array.isArray(saved.draft.images)){draft=saved.draft;outgoing=saved.outgoing||null;if(outgoing?.status==='accepted')await finalizeAccepted()}}catch{notice('Draft storage is unavailable. Keep this page open; sending is paused until storage returns.')}restoreComposer();renderOutbox();await restoreRoute();checkBuild();refreshAttention();document.documentElement.dataset.kinsabotsShell='ready';config={};startClient();$('installHint').hidden=true}
+async function boot(){try{await openDatabase();const saved=await readSaved();if(saved?.draft&&typeof saved.draft.text==='string'&&Array.isArray(saved.draft.images)){draft=saved.draft;outgoing=saved.outgoing||null;if(outgoing?.status==='accepted')await finalizeAccepted()}}catch{notice('Draft storage is unavailable. Keep this page open; sending is paused until storage returns.')}restoreComposer();renderOutbox();await restoreRoute();checkBuild();refreshAttention();document.documentElement.dataset.kinsabotsShell='ready';config={};startClient()}
 
 $('workspaceSearch').addEventListener('click',()=>openLibrary('search',undefined,{detail:tab==='main'}));addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();openLibrary('search',undefined,{detail:tab==='main'})}});
 $('closeDetails').addEventListener('click',()=>{switchTab('main');$('message').focus()});$('applyUpdate').addEventListener('click',safeRefresh);$('loadEarlier').addEventListener('click',loadEarlier);$('acceptContext').addEventListener('click',()=>{const resolve=contextChoice;contextChoice=null;$('contextDialog').close();resolve?.(true)});$('cancelContext').addEventListener('click',()=>{const resolve=contextChoice;contextChoice=null;$('contextDialog').close();resolve?.(false)});$('contextDialog').addEventListener('cancel',()=>{contextChoice?.(false);contextChoice=null});
 
-$('compose').addEventListener('submit',event=>{event.preventDefault();submit()});$('message').addEventListener('input',()=>{changed();sizing()});$('message').addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)&&!event.isComposing){event.preventDefault();submit()}});$('message').addEventListener('paste',event=>{const images=[...(event.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(images.length){event.preventDefault();addPhotos(images)}});$('addPhoto').addEventListener('click',()=>$('photoPicker').click());$('photoPicker').addEventListener('change',()=>addPhotos([...$('photoPicker').files]));$('stop').addEventListener('click',async()=>{const runId=state.stopRunId;if(!runId)return;try{await client.stop({runId});toast('Stop requested. Waiting for Jarvis to confirm.')}catch(error){toast(error.message||'The stop could not be confirmed.')}});$('newMessages').addEventListener('click',scrollBottom);$('conversation').addEventListener('scroll',()=>{const e=$('conversation');if(e.scrollHeight-e.scrollTop-e.clientHeight<80)$('newMessages').hidden=true});for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>switchTab(b.dataset.tab));for(const b of document.querySelectorAll('[data-library]'))b.addEventListener('click',()=>openLibrary(b.dataset.library));for(const b of document.querySelectorAll('[data-prompt]'))b.addEventListener('click',()=>{if(draft.text.trim()){toast('Your current draft is still here.');return}$('message').value=b.dataset.prompt;changed();sizing();$('message').focus()});$('connectionButton').addEventListener('click',showConnection);$('welcomeConnect').addEventListener('click',showConnection);$('moreConnect').addEventListener('click',showConnection);$('closeConnection').addEventListener('click',()=>$('connectionDialog').close());$('connect').addEventListener('click',connectDevice);$('reconnect').addEventListener('click',()=>{if(config)startClient();else boot();$('connectionDialog').close()});$('libraryBack').addEventListener('click',()=>switchTab('more'));$('libraryRetry').addEventListener('click',retryLibrary);addEventListener('online',()=>{if(config&&state.connection!=='connected')startClient()});addEventListener('pagehide',()=>{save().catch(()=>{})});setInterval(renderDecisions,1000);boot()
+$('compose').addEventListener('submit',event=>{event.preventDefault();submit()});$('message').addEventListener('input',()=>{changed();sizing()});$('message').addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)&&!event.isComposing){event.preventDefault();submit()}});$('message').addEventListener('paste',event=>{const images=[...(event.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(images.length){event.preventDefault();addPhotos(images)}});$('addPhoto').addEventListener('click',()=>$('photoPicker').click());$('photoPicker').addEventListener('change',()=>addPhotos([...$('photoPicker').files]));$('stop').addEventListener('click',async()=>{const runId=state.stopRunId;if(!runId)return;try{await client.stop({runId});toast('Stop requested. Waiting for Jarvis to confirm.')}catch(error){toast(error.message||'The stop could not be confirmed.')}});$('newMessages').addEventListener('click',scrollBottom);$('conversation').addEventListener('scroll',()=>{const e=$('conversation');if(e.scrollHeight-e.scrollTop-e.clientHeight<80)$('newMessages').hidden=true});for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>switchTab(b.dataset.tab));for(const b of document.querySelectorAll('[data-library]'))b.addEventListener('click',()=>openLibrary(b.dataset.library,undefined,{detail:false}));for(const b of document.querySelectorAll('[data-prompt]'))b.addEventListener('click',()=>{if(draft.text.trim()){toast('Your current draft is still here.');return}$('message').value=b.dataset.prompt;changed();sizing();$('message').focus()});$('connectionButton').addEventListener('click',showConnection);$('welcomeConnect').addEventListener('click',showConnection);$('closeConnection').addEventListener('click',()=>$('connectionDialog').close());$('connect').addEventListener('click',connectDevice);$('reconnect').addEventListener('click',()=>{if(config)startClient();else boot();$('connectionDialog').close()});$('libraryRetry').addEventListener('click',retryLibrary);addEventListener('online',()=>{if(config&&state.connection!=='connected')startClient()});addEventListener('pagehide',()=>{save().catch(()=>{})});setInterval(renderDecisions,1000);boot()

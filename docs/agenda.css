@@ -1,0 +1,136 @@
+/* Today previews one event. Calendar owns the schedule and month views. */
+#agendaHome, .agWindow {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(#agendaHome,.agWindow) svg {
+ display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;
+ stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round
+}
+#agendaHome {min-width:0;padding:0 0 4px;margin:0 0 24px;border-bottom:1px solid var(--line)}
+#agendaHome .agNext {display:flex;align-items:center;gap:10px;width:100%;padding:9px 0 5px;min-height:60px;text-align:left;border:0}
+#agendaHome .agNext svg {color:var(--pine)}
+.agHomeCopy {display:grid;gap:3px;text-align:left;flex:1;min-width:0}
+.agHomeCopy strong {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:590 15px/1.33 var(--sans);letter-spacing:-.015em}
+.agHomeCopy>span {font:440 13px/1.4 var(--sans);color:var(--muted)}
+.agHomeLinks {display:flex;align-items:center;gap:16px}
+.agHomeLinks button:last-child {margin-left:auto}
+#agendaHome .agLink,.agWindow :is(.agLink,.agIcon,.agJump,.agPrep) {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;
+ padding:0;line-height:1.35;font-size:14px;font-weight:590;color:var(--pine);border-radius:11px
+}
+#agendaHome .agLink svg,.agWindow :is(.agLink,.agPrep) svg {color:currentColor;width:17px;height:17px}
+@media(max-width:760px){
+ #agendaHome {margin:5px 0 -4px;padding:0;display:flex;gap:12px;align-items:center}
+ #agendaHome .agNext {padding:11px 0 12px;min-width:0;flex:1}
+ #agendaHome .agNext svg:last-child {display:none}
+ #agendaHome .agHomeLinks button:not(:last-child) {display:none}
+}
+@media(max-width:375px){#agendaHome .agHomeLinks button:last-child svg {display:none}}
+.agWindow {
+ --agPad:32px;max-width:940px;margin-inline:auto;display:flex;flex-direction:column;
+ font:400 15px/1.45 var(--sans)
+}
+.agHeader,.agFooter,.agViews,.agMonthBar,.agStatus,.agActions,.agDay h3,.agLegend,.agLegend span {
+ display:flex;align-items:center
+}
+.agHeader {
+ justify-content:space-between;flex:none;gap:12px;margin-inline:var(--agPad);
+ padding-top:14px;border-bottom:1px solid var(--line)
+}
+.agViews {gap:26px}
+.agView {
+ font-size:15px;min-height:48px;min-width:48px;color:var(--muted);border-bottom:2px solid transparent;
+ font-weight:540;padding:0
+}
+.agView[aria-pressed=true] {font-weight:640;color:var(--pine);border-color:var(--pine)}
+.agWindow .agIcon {color:var(--muted)}
+.agWindow button:disabled {opacity:.4}
+.agScroller {
+ flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scroll-padding:10px;padding-inline:var(--agPad)
+}
+.agStatus {
+ flex:none;flex-wrap:wrap;gap:4px 14px;padding:8px 0;font-size:14px;
+ border-bottom:1px solid var(--line)
+}
+.agStatus span {flex:1 1 190px}
+.agStatus:empty {display:none}
+.agWindow .agWarning {color:var(--warm)}
+.agBody {flex:1 0 auto;padding:24px 0 28px}
+.agFooter {
+ flex:none;justify-content:space-between;gap:10px;border-top:1px solid var(--line);
+ color:var(--muted);font-size:13px;padding:4px 0
+}
+.agFooter svg {width:17px;height:17px}
+.agEmpty,.agTotals {color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px}
+.agEmpty {margin:14px 0 5px}
+.agDay+.agDay {margin-top:26px}
+.agDay h3,.agMonthBar h3 {font:560 26px/1.2 var(--display);letter-spacing:-.02em;margin:0}
+.agDay h3 {min-height:44px;border-bottom:1px solid var(--rule);gap:9px;flex-wrap:wrap;padding:4px 0}
+.agDay h3 span {font:600 13px/1.4 var(--sans);color:var(--pine);letter-spacing:0}
+.agDay h4 {font:590 13px/1.5 var(--sans);color:var(--muted);margin:16px 0 0}
+.agDay .agRow {
+ display:grid;grid-template-columns:74px minmax(0,1fr) 19px;gap:12px;padding:14px 0;
+ align-items:baseline;width:100%;min-height:48px;text-align:left;list-style:none
+}
+.agRow::-webkit-details-marker {display:none}
+.agRow>svg {align-self:center;color:var(--muted)}
+.agEvent[open] .agRow svg {transform:rotate(90deg)}
+.agDay>.agRow,.agEvent {border-bottom:1px solid var(--border)}
+.agCopy {display:grid;gap:3px;min-width:0;color:var(--muted);font-size:14px;line-height:1.4}
+.agCopy strong {color:var(--ink);font-size:16px;letter-spacing:-.015em;font-weight:580}
+.agTime {font-size:14px;color:var(--pine);font-weight:560}
+.agDue .agTime {color:var(--warm)}
+.agActions {flex-wrap:wrap;gap:2px 18px;padding:0 0 14px}
+.agWindow .agPrep {padding:8px 14px;background:var(--pine);color:var(--action-ink)}
+.agMonth {display:grid;grid-template-columns:minmax(308px,1fr) minmax(0,1fr);gap:34px}
+.agPicker {position:sticky;top:0;align-self:start}
+.agMonthBar {margin-bottom:8px}
+.agMonthBar h3 {margin-right:auto}
+.agWindow .agJump {padding:0 4px}
+.agDates {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.agDates>span {display:grid;place-items:center;height:30px;color:var(--muted);font-size:13px;font-weight:530}
+.agDate {min-height:46px;border-radius:11px;padding:4px 0 1px;font-size:15px;font-weight:510}
+.agDate[aria-current] {color:var(--pine);font-weight:690;background:var(--light)}
+.agDate[aria-pressed=true] {background:var(--pine);color:var(--action-ink)}
+.agDate:focus-visible {outline-offset:-2px;outline-color:currentColor}
+.agMarks {display:flex;align-items:center;justify-content:center;gap:4px;min-height:9px}
+.agMark {display:inline-block;border-radius:50%;width:6px;height:6px;background:var(--pine)}
+.agDeadline {border-radius:1px;background:var(--warm)}
+.agDate[aria-pressed=true] .agMark {background:currentColor}
+.agLegend {gap:20px;justify-content:center;margin-top:16px;font-size:13px;color:var(--muted)}
+.agLegend span {gap:7px}
+.agSchedule {min-width:0}
+@media(hover:hover){
+ .agWindow .agIcon:hover,.agWindow .agDate[aria-pressed=false]:hover {background:var(--hover)}
+ .agWindow :is(.agLink,.agJump,.agView):hover,#agendaHome :is(.agLink,.agNext):hover,.agDay :is(button,summary):hover strong {text-decoration:underline;text-underline-offset:4px;color:var(--pine)}
+ .agWindow .agPrep:hover {background:color-mix(in srgb,var(--pine) 84%,var(--ink))}
+}
+@media(max-width:760px){
+ .agWindow {--agPad:18px}
+ .agHeader {padding-top:2px}
+ .agViews {gap:20px}
+ .agDay h3,.agMonthBar h3 {font-size:23px}
+ .agBody {padding-top:14px}
+ .agPicker {position:static}
+ .agMonth {grid-template-columns:minmax(0,1fr);gap:19px}
+ .agMonthBar {margin-bottom:0}
+ .agDate {min-height:44px}
+ .agLegend {margin-top:10px}
+ .agDay .agRow {grid-template-columns:64px minmax(0,1fr) 19px;gap:9px}
+ .agTime {font-size:13px}
+ .agDay+.agDay {margin-top:19px}
+ .agStatus {padding-block:6px}
+ .agStatus span {flex-basis:132px}
+}
+@media(max-width:365px){
+ .agWindow {--agPad:12px}
+ .agMonthBar h3 {font-size:20px}
+ .agBody:has(.agMonth) {margin-inline:-6px}
+ .agMonthBar,.agSchedule {padding-inline:6px}
+ .agViews {gap:14px}
+ .agView {font-size:14px}
+}
+@media(max-height:540px){
+ .agHeader {padding-top:0}
+ .agView {min-height:44px}
+ .agPicker {position:static}
+}

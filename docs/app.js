@@ -4,6 +4,8 @@ if(embeddedLibrary)document.documentElement.classList.add('embeddedLibrary')
 function libraryMessage(type,extra={}){if(embeddedLibrary)window.parent.postMessage({type,...extra},location.origin)}
 function validLibraryRoute(route){
  if(typeof route!=='string'||route.length>1800)return false
+ if(/^skills(?:\?tab=(?:skills|goals|routines))?$/.test(route))return true
+ if(/^brief\/[A-Za-z0-9_-]{1,60}\?(?:goal|decision)=[a-f0-9]{24}$/.test(route))return true
  const parts=route.split('?');if(parts.length>2)return false
  if(parts[1]){const params=new URLSearchParams(parts[1]);if(!['memory','memory-source','tasks','search'].includes(parts[0].split('/')[0])||[...params].some(([k,v])=>!['q','source','page','raw','project','status','kind'].includes(k)||v.length>300))return false;route=parts[0]}
  if(typeof route==='string'&&route.startsWith('memory-source/')){try{const id=decodeURIComponent(route.slice(14));return id.length<=500&&!/[\x00-\x1f\\]/.test(id)&&(/^(?:memory:[A-Za-z0-9_-]{1,64}|vault:(?:People|Projects|Areas|References|Ideas|Meetings)\/.+\.[mM][dD])$/.test(id))&&!/(?:^|\/)\.\.(?:\/|$)/.test(id)}catch{return false}}
@@ -200,7 +202,7 @@ function routeFromHistory(){
  load()
 }
 function routeSection(v=view){return ['memory','memory-source','reviews','review','daily','sources','source'].includes(v)?'memory':['project','brief'].includes(v)?'project':['tasks','task'].includes(v)?'tasks':['history','chat','topic','thread','t3'].includes(v)?'history':v}
-function routeTitle(){return ({home:'Main',agents:'Agents',memory:'Knowledge',search:'Search workspace','memory-source':'Source',reviews:'Knowledge reviews',review:'Review proposal',daily:'Review captured source',sources:'Tax documents',source:'Tax source',project:'Projects',brief:state.projects.find(p=>p.id===key)?.name,history:'Conversations',chat:chat?.title,task:'Task',tasks:'Tasks',hub:'Connections & devices',topic:title(topic),t3:'T3 Code',thread:'Coding activity',list:'Groceries'})[view]||'Kinsabots'}
+function routeTitle(){return ({home:'Main',skills:'Skills & routines',agents:'Agents',memory:'Knowledge',search:'Search workspace','memory-source':'Source',reviews:'Knowledge reviews',review:'Review proposal',daily:'Review captured source',sources:'Tax documents',source:'Tax source',project:'Projects',brief:state.projects.find(p=>p.id===key)?.name,history:'Conversations',chat:chat?.title,task:'Task',tasks:'Tasks',hub:'Connections & devices',topic:title(topic),t3:'T3 Code',thread:'Coding activity',list:'Groceries'})[view]||'Kinsabots'}
 const nav=(x,label)=>`<a class="nav ${routeSection()===x?'current':''}" ${routeSection()===x?'aria-current="page"':''} href="#${x}">${icon(x)}<span>${label}</span></a>`
 function chrome(){
  const task=macActivity()
@@ -277,9 +279,10 @@ function home(){
  <div class="sub"><h2>Recent chats</h2><a href="#history">View all ${icon('next',15)}</a></div>${recent(state.chats.filter(x=>!x.archived),4)}`
 }
 function card(p){
+ const stats=view==='project'?planningUI.stats(p.id):''
  const chats=state.chats.filter(x=>!x.archived&&x.project===p.id)
  const theme=({launch:'kinsabots',trip:'food',studio:'studio'})[p.id]||'custom'
- return `<a class="card ${theme}" href="#brief/${p.id}"><div class="row spread">${icon(theme,25)}${icon('arrow',17)}</div><h3>${esc(p.name)}</h3><div>${chats.length?chats.length+' chat'+(chats.length===1?'':'s'):'Open brief'} · ${stamp(p.updated).split(',').slice(0,1)}</div></a>`
+ return `<a class="card ${theme}" href="#brief/${p.id}"><div class="row spread">${icon(theme,25)}${icon('arrow',17)}</div><h3>${esc(p.name)}</h3><div>${esc(stats||(chats.length?chats.length+' chat'+(chats.length===1?'':'s'):'Open brief'))}</div></a>`
 }
 function specialty(){
  const c=state.chats.filter(x=>!x.archived&&x.topic===topic)
@@ -289,9 +292,12 @@ function projectView(){
  if(view==='project')return heading('Shared briefs','Projects',btn('newproject','New project','plus','solid'))+`<div class="cards">${state.projects.map(card).join('')}</div>`+trips()
  const p=state.projects.find(p=>p.id===key)
  if(!p)throw Error('Project unavailable.')
- return heading('Project · Revision '+p.rev,p.name,btn('projectedit','Edit brief','edit','pill',key)+btn('projectRefresh','Refresh outcomes','clock','text',key))+`<div class="note">${esc(p.brief||'Add a shared brief for your specialists.')}</div>
- <div class="sub"><h2>Ask about this project</h2></div>${btn('discussProject','Use in Main','main','solid',key)}<div class="quick">${btn('review','T3 review','code','pill',key)}${btn('mac','Mac task','hub','pill')}${btn('memorize','Add memory','plus','pill',key)}</div>
- ${taskboardUI.renderProject?.(projectTasks,key)||''}${reviewLinks(linked)}${p.id==='food'?trips():''}<div class="sub"><h2>Conversations</h2></div>${recent(state.chats.filter(x=>x.project===key&&!x.archived),50)}`
+ return `<div class="chattop"><a href="#project">${icon('back',16)} Projects</a>${btn('projectRefresh','Refresh','clock','text',key)}</div>
+ ${heading('Project',p.name,btn('projectedit','Edit brief','edit','pill',key))}
+ <p class="planIntro">${esc(p.brief||'Add a shared brief for this project.')}</p>
+ <div class="tools">${btn('discussProject','Use in Main','main','solid',key)}${btn('memorize','Add memory','plus','text',key)}</div>
+ ${planningUI.data?planningUI.board(projectTasks):planningUI.unavailable()+taskboardUI.renderProject(projectTasks,key)}
+ ${reviewLinks(linked)}${p.id==='food'?trips():''}<div class="sub"><h2>Conversations</h2></div>${recent(state.chats.filter(x=>x.project===key&&!x.archived),50)}`
 }
 
 function pretty(s){
@@ -522,13 +528,16 @@ async function load(scroll=true,loadedState=null){
  if(main.dataset.path!==location.hash)main.inert=true
  if(modal.open)modal.close()
  ;[view,key]=location.hash.slice(1).split('?')[0].split('/');view=view||'home';key=decodeURIComponent(key||'');if(view==='topic'&&key==='main')view='home'
- if(!['home','topic','brief','project','history','chat','memory','memory-source','search','tasks','task','agents','hub','t3','thread','list','reviews','review','daily','sources','source'].includes(view))view='home'
+ if(!['home','skills','topic','brief','project','history','chat','memory','memory-source','search','tasks','task','agents','hub','t3','thread','list','reviews','review','daily','sources','source'].includes(view))view='home'
  try{
   await draftReady
   const a=loadedState||await api('state')
   if(ver!==epoch)return
   const gmailStatus=['hub','tasks'].includes(view)?gmailConnectionUI.status():null
   let result=null
+  const plans=['project','brief','skills'].includes(view)?await planningUI.fetch(view,key).catch(()=>null):null
+  if(ver!==epoch)return
+  let tasks=null
   if(view==='agents')result=await agentsUI.fetch()
   if(view==='search')result=await workspaceSearchUI.fetch()
   if(['memory','memory-source'].includes(view))result=await memoryLibraryUI.fetch(view,key)
@@ -541,7 +550,7 @@ async function load(scroll=true,loadedState=null){
   if(view==='chat')result=await api('chat',{id:key})
   if(view==='t3')result=await api('t3')
   if(view==='thread')result=await api('t3detail',{id:key})
-  if(view==='brief'){result=await api('linked',{project:key});projectTasks=await taskboardUI.fetchProject?.(key).catch(()=>null)}
+  if(view==='brief'){result=await api('linked',{project:key});tasks=await taskboardUI.fetchProject(key).catch(()=>null)}
   if(view==='hub')result=await api('device-overview').catch(()=>null)
   const gmail=await gmailStatus
   if(ver!==epoch||$('#macOffer'))return
@@ -556,7 +565,8 @@ async function load(scroll=true,loadedState=null){
   if(view==='source')taxSource=result
   if(view==='review'){if(knowledgeReview?.id!==key)knowledgeProblem='';knowledgeReview=result.proposal||result}
   if(view==='t3')works=result
-  if(view==='brief')linked=result
+  if(view==='brief'){linked=result;projectTasks=tasks}
+  if(['project','brief','skills'].includes(view))planningUI.data=plans
   if(view==='thread')selected=result
   project=chat?.project||(view==='brief'?key:'')
   topic=chat?.topic||(view==='topic'&&topics.includes(key)?key:'main')
@@ -571,7 +581,7 @@ async function load(scroll=true,loadedState=null){
   main.dataset.path=location.hash;main.inert=false;main.setAttribute('aria-busy','false')
   if(view!=='review')knowledgeProblem=''
   main.className=view
-  main.innerHTML=({home,search:()=>workspaceSearchUI.render(),reviews:knowledgeQueue,review:knowledgeReviewView,daily:dailyCandidateView,sources:taxBrowserView,source:taxSourceView,topic:specialty,project:projectView,brief:projectView,memory:memoryView,'memory-source':()=>memoryLibraryUI.renderSource(),agents:()=>agentsUI.render(),tasks:()=>taskboardUI.render(),task:()=>taskboardUI.renderDetail(),t3:t3view,thread:()=>detail(selected),list:listView,chat:transcript,hub,
+  main.innerHTML=({home,skills:()=>planningUI.render(),search:()=>workspaceSearchUI.render(),reviews:knowledgeQueue,review:knowledgeReviewView,daily:dailyCandidateView,sources:taxBrowserView,source:taxSourceView,topic:specialty,project:projectView,brief:projectView,memory:memoryView,'memory-source':()=>memoryLibraryUI.renderSource(),agents:()=>agentsUI.render(),tasks:()=>taskboardUI.render(),task:()=>taskboardUI.renderDetail(),t3:t3view,thread:()=>detail(selected),list:listView,chat:transcript,hub,
      history:()=>heading('Across your devices','Chats',btn('mobileMain','Open Main','main','solid'))+`<div class="find">${icon('search')}<input id="filter" type="search" placeholder="Filter by title or project" aria-label="Filter conversations"></div><div id="threads">${recent(state.chats.filter(c=>!c.archived),300)}<details><summary>Archived</summary>${recent(state.chats.filter(c=>c.archived),300)}</details></div>`})[view]()
   if(view==='review')updateKnowledgeControls()
   if(view==='daily')dailyControls()
@@ -579,6 +589,7 @@ async function load(scroll=true,loadedState=null){
   const restored=samePath?(focus.id?document.getElementById(focus.id):[...document.querySelectorAll('[data-act]')].find(el=>el.dataset.act===focus.action&&el.dataset.id===focus.identity)):null
   if(restored){restored.focus({preventScroll:true});if(typeof focus.start==='number')try{restored.setSelectionRange(focus.start,focus.end)}catch{}}
   else if(!samePath||focus.id||focus.action){const heading=main.querySelector('h1,h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
+  if(scroll&&view==='brief')planningUI.focus()
   document.title=routeTitle()+' · Kinsabots'
   statusLine()
   libraryMessage('kinsabots:route',{route:location.hash.slice(1)||'project',title:routeTitle(),section:routeSection()})
@@ -972,6 +983,7 @@ async function act(a,id){
  if(a==='agents')return go(a)
  if(a.startsWith('agent'))return agentsUI.action(a,id)
  if(a.startsWith('task'))return taskboardUI.action(a,id)
+ if(a.startsWith('plan'))return planningUI.action(a,id)
  if(a.startsWith('gmail'))return gmailConnectionUI.action(a)
  if(a.startsWith('ws'))return workspaceSearchUI.action(a,id)
  if(a.startsWith('ml'))return memoryLibraryUI.action(a,id)

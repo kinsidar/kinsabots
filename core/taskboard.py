@@ -168,9 +168,23 @@ def request(d,assistant=False):
             import agent_board
             tasks=[_public(r) for r in rows]
             agent_board.annotate(c,tasks)
+            if not assistant:
+                import planning
+                planning.annotate(c,tasks)
+                revision=_hash([revision,[(t.get('group_id'),t.get('group_title')) for t in tasks]])
             return dict(tasks=tasks,counts=counts,date_counts=date_counts,planning_date=today,timezone=str(ZONE),revision=revision,total=total,truncated=total>limit,
                         routines=dict(state='unavailable',items=[]),inbox_config=inbox_config())
-        if action=='get': return _detail(c,_get(c,d.get('id'),assistant,project))
+        if action=='get':
+            value=_detail(c,_get(c,d.get('id'),assistant,project))
+            if not assistant:
+                import planning
+                planning.annotate(c,[value])
+                first=s.first(c,'SELECT response FROM owner_task_requests WHERE task_id=? ORDER BY rowid LIMIT 1',value['id'])
+                initial=json.loads(first['response']) if first else {}
+                keys=('title','outcome','next_action')
+                if initial.get('rev')==1 and initial.get('project')==value['project'] and any(initial[k]!=value[k] for k in keys):
+                    value['original']={k:initial[k] for k in keys}
+            return value
         req=d.get('request');s.require(isinstance(req,str) and re.fullmatch('[A-Za-z0-9-]{16,64}',req),'Use a stable task request ID.')
         fingerprint=_hash(dict(request=d,assistant=assistant));prior=s.first(c,'SELECT * FROM owner_task_requests WHERE request=?',req)
         if prior:
@@ -197,6 +211,8 @@ def request(d,assistant=False):
         completed=(old.get('completed') if old and old['status']=='done' else stamp) if value['status']=='done' else None
         data=dict(id=uid,rev=rev,**value,source=_json(source),created=old['created'] if old else stamp,updated=stamp,
                   completed=completed,completion_authority=completion)
+        if old and old['project']!=data['project']:
+            c.execute('DELETE FROM plan_steps WHERE task=?',(uid,))
         fields=tuple(data)
         c.execute('INSERT OR REPLACE INTO owner_tasks('+','.join(fields)+') VALUES('+','.join('?' for _ in fields)+')',tuple(data[k] for k in fields))
         c.execute('INSERT INTO owner_task_events VALUES(?,?,?,?,?,?)',(uid,rev,'assistant' if assistant else 'owner',old['status'] if old else '',value['status'],stamp))

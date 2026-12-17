@@ -2,9 +2,50 @@
 
 [**Try the interactive demo**](https://kinsidar.github.io/kinsabots/) · [MIT license](LICENSE)
 
-Kinsabots is a personal workspace for conversations, tasks, projects and reviewed memory. Start in Main, open a task beside the conversation, and bring a note or project back into your draft. The layout adapts to a laptop or phone.
+Kinsabots is a self-hosted workspace for planning your day and coordinating AI assistants. See what needs your attention, decide what to do, and follow the work back to its original goal. You can run it locally with Python, add OpenClaw for chat and connect other agents through MCP.
 
-![The demo workspace with a fictional print project, task links and an attention list](preview.png)
+![Today on desktop with a fictional print launch, an upcoming meeting and two items for review](preview.png)
+
+## Try a day in the demo
+
+The [browser demo](https://kinsidar.github.io/kinsabots/) uses fictional projects, scripted replies and simulated agents. It requires no sign-in, model keys or notification permissions. Use sample details only.
+
+1. On **Today**, open **Get Fieldnotes ready for print**. Check the outcome and the steps that need a review.
+2. Decide how many copies to reserve for bookshops. Return to Today to see what changed.
+3. Open **Calendar** to compare appointments and deadlines across seven days, 30 days or a month. Open the bell for a sample alert.
+4. Ask **Check my inbox** in **Main** or turn a sample email into a task in **Tasks**.
+5. Explore **Projects** and **Skills & routines**. Group related tasks under a goal, reuse a prompt or set up a recurring check-in. You choose when to send a draft.
+6. Open **Knowledge**, search for **Fieldnotes** and review a proposed memory.
+
+On a phone, **More** holds the workspace and agent tools. **Demo → Reset demo** restores the sample workspace in this tab.
+
+<p>
+  <img src="phone-preview.png" width="290" alt="Priorities and next steps on a phone">
+  <img src="calendar-preview.png" width="290" alt="Month view with a selected day and related deadlines">
+</p>
+
+## What runs where
+
+| Capability | Hosted demo | Self-hosted community edition |
+| --- | --- | --- |
+| Workspace | Fictional data in your tab | Your own local SQLite store |
+| Main | Scripted replies | Local notebook or optional OpenClaw |
+| Calendar | Sample events and task deadlines | Your task deadlines |
+| Alerts | Preview in the app | In-app list and optional browser alerts while the page is open |
+| Agent work | Five simulated agents | Project-scoped local MCP clients |
+| Knowledge | Fictional notes and sources | Local memory and optional read-only Markdown vault |
+
+```mermaid
+flowchart TD
+    UI["Today, Main, Tasks, Calendar and More"]
+    UI -->|Hosted demo| Sample["Fictional data in the browser tab"]
+    UI -->|Local edition| Hub["Loopback Python server"]
+    Hub <--> DB[(SQLite)]
+    Hub -->|Optional read| Vault["Markdown vault"]
+    Hub <-->|Optional chat| OC["OpenClaw"]
+    Agent["MCP client"] <-->|Local stdio| Bridge["Scoped task connector"]
+    Bridge <--> Hub
+```
 
 ## Coordinate agents
 
@@ -13,15 +54,6 @@ Kinsabots is a personal workspace for conversations, tasks, projects and reviewe
 ![Two decisions and progress updates in the fictional Agents workspace](agents-preview.png)
 
 The hosted demo uses five simulated agents. In your own workspace, agents check in through the stdio connector on the same computer. Assignment queues a task. Your client controls when the agent runs. A reported result awaits owner review. OpenClaw can coordinate Main independently of the connected clients.
-
-## Explore with sample data
-
-The [demo](https://kinsidar.github.io/kinsabots/) runs entirely in the browser with fictional people and scripted replies. No sign-in or API key is required. Use sample details only.
-
-1. Ask **Check my inbox** in Main or type **Add a task to request a print proof**.
-2. In Tasks, check the sample inbox and turn a message into a task.
-3. Open Knowledge, search for **Fieldnotes** and review a proposed memory.
-4. Choose **Demo → Reset demo** to start over. Changes are specific to the browser tab.
 
 ## Run your own workspace
 
@@ -65,8 +97,11 @@ The portable SQLite modules live in `core/`. The launcher serves an allowlist of
 To preview the static site locally, run `python3 -m http.server 8612 --bind 127.0.0.1 --directory docs`. The optional browser checks need Node, a recent Playwright Core and Chromium.
 
 ```sh
-npm install --no-save --package-lock=false playwright-core@1.56.1
-CHROME_PATH="/path/to/chromium" node tests/demo.cjs http://127.0.0.1:8612/
+npm install --no-save --package-lock=false playwright-core@1.64.1
+export CHROME_PATH="/path/to/chromium"
+node tests/local-daybook.cjs
+node tests/planning.cjs
+node tests/demo.cjs http://127.0.0.1:8612/
 ```
 
-Please use synthetic data in examples, screenshots and issue reports.
+Please use synthetic data in examples, screenshots and issue reports. Newsreader is bundled under the [SIL Open Font License](docs/Newsreader-OFL.txt).

@@ -70,6 +70,8 @@ def init():
         taskboard.install(c)
         import agent_board
         agent_board.install(c)
+        import planning
+        planning.install(c)
 
 
 def record(k,status,detail):

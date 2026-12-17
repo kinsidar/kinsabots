@@ -46,10 +46,16 @@
     ]}
   }
   function dispatch(path,d,db) {
+    if(path==='today'||path==='planning')return window.demoPlanning.query(db,path,d)
     if (path==='agents') return window.demoAgents.request(db,d,now())
     if (path==='tasks'||path==='gmail-connection') {
       const old = d.action==='update' && db.tasks.find(t => t.id===d.id)
       const result = window.demoTasks(path,d,db)
+      if(path==='tasks'&&d.action==='list'){
+        window.demoPlanning.annotate(db,result.tasks)
+        result.revision+=':'+JSON.stringify(result.tasks.map(t=>[t.group_id,t.group_title]))
+      }
+      if(path==='tasks'&&d.action==='get')window.demoPlanning.annotate(db,[result])
       if (path==='tasks' && d.action==='update') {
         const task = db.tasks.find(t => t.id===result.id)
         window.demoAgents.taskChanged(db, task, old)
@@ -98,7 +104,7 @@
     if (!db.agents) window.demoAgents.seed(db,now())
     const result=dispatch(path,d,db)
     window.demoWrite(db)
-    if((path==='tasks' && ['create','update'].includes(d.action)) || (path==='agents' && d.action!=='list')) window.parent.dispatchEvent(new Event('focus'))
+    if((path==='tasks' && ['create','update'].includes(d.action)) || (['agents','planning'].includes(path) && d.action!=='list')) window.parent.dispatchEvent(new Event('focus'))
     return result
   }
   window.workspaceRequest=async(path,init={})=>{

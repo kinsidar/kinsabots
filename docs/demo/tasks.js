@@ -42,7 +42,7 @@
       const completed = status === 'done'
       return {
         id, title, project, status, due, outcome, next_action, rev:1, created, updated:created,
-        priority:i===0?'important':'normal', url:'#task/'+id,
+        priority:i===0||completed?'important':'normal', url:'#task/'+id,
         source:{kind:'manual', label:status==='suggested'?'Suggested by Jarvis':'Demo task'},
         events:[{actor:status==='suggested'?'assistant':'owner', created, rev:1, from_status:'', to_status:status}],
         completion_note:completed?'First mix exported for the listening walk.':'',
@@ -122,6 +122,12 @@
     task.completed=task.status==='done' ? old?.completed||now : null
     task.completion_authority=task.completed?'owner_attestation':''
     if (old?.status==='done' && !task.completed && d.completion_note===undefined) task.completion_note=''
+    if(old&&old.project!==task.project){
+      delete task.original
+      for(const g of db.plans||[])if(g.kind==='goal')g.steps=g.steps.filter(id=>id!==task.id)
+    }else if(old&&['title','outcome','next_action'].some(k=>old[k]!==task[k])){
+      task.original??={title:old.title,outcome:old.outcome,next_action:old.next_action}
+    }
     if (old) db.tasks[index]=task
     else db.tasks.push(task)
     if (d.request) db.taskRequests=[{request:d.request,id:task.id}, ...db.taskRequests||[]].slice(0,100)
