@@ -279,23 +279,98 @@ function home(){
  <div class="sub"><h2>Recent chats</h2><a href="#history">View all ${icon('next',15)}</a></div>${recent(state.chats.filter(x=>!x.archived),4)}`
 }
 function card(p){
- const stats=view==='project'?planningUI.stats(p.id):''
  const chats=state.chats.filter(x=>!x.archived&&x.project===p.id)
  const theme=({launch:'kinsabots',trip:'food',studio:'studio'})[p.id]||'custom'
- return `<a class="card ${theme}" href="#brief/${p.id}"><div class="row spread">${icon(theme,25)}${icon('arrow',17)}</div><h3>${esc(p.name)}</h3><div>${esc(stats||(chats.length?chats.length+' chat'+(chats.length===1?'':'s'):'Open brief'))}</div></a>`
+ return `<a class="card ${theme}" href="#brief/${p.id}"><div class="row spread">${icon(theme,25)}${icon('arrow',17)}</div><h3>${esc(p.name)}</h3><div>${esc(chats.length?chats.length+' chat'+(chats.length===1?'':'s'):'Open brief')}</div></a>`
 }
 function specialty(){
  const c=state.chats.filter(x=>!x.archived&&x.topic===topic)
  return heading(topic==='main'?'New chat':'Specialist',title(topic),badge(topic,22))+`<p class="lead">${esc(state.roles[topic].split('. ')[0])}.</p>${composer()}<div class="quick">${btn('role','Role & memory','memory','pill',topic)}${topic==='health'?btn('groceries','Shopping lists','list','pill'):''}${topic==='code'?btn('t3','T3 Code','t3','pill'):''}${btn('mac','Mac task','hub','pill')}</div><div class="sub"><h2>Conversations</h2></div>${recent(c,25)}`
 }
+// Grouping is a display preference. Only individual tasks and plans have deadlines.
+let projectWeek=null
+const projectDemo=document.documentElement.dataset.mode==='demo'
+const projectTypes=[['project','Longer project','Longer projects'],['area','Ongoing area','Ongoing areas'],['','Unsorted','Unsorted']]
+function readProjectTypes(){
+ const sample=projectDemo?{launch:'project',trip:'project',studio:'area',...window.demoRead().projectTypes}:null
+ return id=>{
+  try{
+   const value=sample?sample[id]:localStorage.getItem('kinsabots.projectType.'+id)
+   return projectTypes.some(([type])=>type===value)?value:''
+  }catch{return ''}
+ }
+}
+function projectTypeControl(id){
+ const current=readProjectTypes()(id)
+ return `<div class="projectType"><div><label for="projectType">Project type</label>
+ <small id="projectTypeHint">Groups this brief in Projects. Saved only in this ${projectDemo?'demo tab':'browser'}.</small></div>
+ <select id="projectType" aria-describedby="projectTypeHint">${projectTypes.map(([v,label])=>opt(v,label,current)).join('')}</select></div>`
+}
+main.addEventListener('change',event=>{
+ const select=event.target
+ if(view!=='brief'||select.id!=='projectType'||!projectTypes.some(([type])=>type===select.value))return
+ try{
+  if(projectDemo){
+   const db=window.demoRead()
+   db.projectTypes={...db.projectTypes,[key]:select.value}
+   window.demoWrite(db)
+  }else if(select.value)localStorage.setItem('kinsabots.projectType.'+key,select.value)
+  else localStorage.removeItem('kinsabots.projectType.'+key)
+ }catch{
+  select.value=readProjectTypes()(key)
+  notify('Couldn’t save the project type in this browser.')
+ }
+})
+function projectIndex(){
+ const typeFor=readProjectTypes()
+ const projects=new Map(state.projects.map(p=>[p.id,{...p,type:typeFor(p.id),counts:{}}]))
+ const week=[]
+ if(projectWeek){
+  const {planning_date,tasks,goals,questions}=projectWeek
+  const start=Date.parse(planning_date)
+  for(const [kind,items] of [['task',tasks],['goal',goals.filter(g=>g.kind==='goal')],['decision',questions]]){
+   for(const item of items){
+    const p=projects.get(item.project)
+    if(!p)continue
+    p.counts[kind]=(p.counts[kind]||0)+1
+    // Both dates are calendar days supplied by the workspace. Ignore device offsets and DST.
+    const day=(Date.parse(item.due)-start)/86400000
+    if(day>=0&&day<7)week.push({item,kind,p,day})
+   }
+  }
+ }
+ const due=week.sort((a,b)=>a.day-b.day).map(({item,kind,p,day})=>{
+  const link=kind==='task'?'task/'+item.id:'brief/'+p.id+'?'+kind+'='+item.id
+  const date=day===0?'Today':day===1?'Tomorrow':planningUI.day(item.due)
+  return `<a class="projectDeadline" href="#${esc(link)}"><time datetime="${esc(item.due)}">${esc(date)}</time>
+   <span><strong>${esc(item.title)}</strong><small>${esc(p.name)} · ${title(kind)}</small></span>${icon('next',16)}</a>`
+ })
+ const agenda=!projectWeek?planningUI.unavailable():!due.length?'<p class="muted">No project deadlines in the next seven days.</p>':
+  `<div class="projectAgenda">${due.slice(0,4).join('')}${due.length>4?`<details><summary>${due.length-4} more deadline${due.length===5?'':'s'}</summary>${due.slice(4).join('')}</details>`:''}</div>`
+ const collections=projectTypes.map(([type,,label])=>{
+  const group=[...projects.values()].filter(p=>p.type===type)
+  if(!group.length)return ''
+  const links=group.map(p=>{
+   const counts=Object.entries(p.counts).map(([kind,n])=>n+' '+kind+(n===1?'':'s')).join(' · ')
+   return `<a class="projectLink" href="#brief/${esc(p.id)}"><span class="projectMark">${icon(type==='area'?'clock':'project',19)}</span>
+    <span><strong>${esc(p.name)}</strong><small>${counts||'Open brief'}</small></span>${icon('next',16)}</a>`
+  })
+  return `<section class="projectGroup" data-group="${type}"><div class="sub"><h2>${label}</h2></div>
+   ${type?'':'<p class="muted">Open a brief to choose its project type.</p>'}<div class="projectCollection">${links.join('')}</div></section>`
+ }).join('')
+ return heading(projects.size?'Projects':'Shared briefs',projects.size?'Next 7 days':'Projects',btn('newproject','New project','plus','solid'))+
+  (projects.size?agenda+collections:
+   '<p class="muted">Create a project to gather its tasks, goals and decisions here.</p>')+trips()
+}
 function projectView(){
- if(view==='project')return heading('Shared briefs','Projects',btn('newproject','New project','plus','solid'))+`<div class="cards">${state.projects.map(card).join('')}</div>`+trips()
+ if(view==='project')return projectIndex()
  const p=state.projects.find(p=>p.id===key)
  if(!p)throw Error('Project unavailable.')
  return `<div class="chattop"><a href="#project">${icon('back',16)} Projects</a>${btn('projectRefresh','Refresh','clock','text',key)}</div>
  ${heading('Project',p.name,btn('projectedit','Edit brief','edit','pill',key))}
  <p class="planIntro">${esc(p.brief||'Add a shared brief for this project.')}</p>
  <div class="tools">${btn('discussProject','Use in Main','main','solid',key)}${btn('memorize','Add memory','plus','text',key)}</div>
+ ${projectTypeControl(p.id)}
  ${planningUI.data?planningUI.board(projectTasks):planningUI.unavailable()+taskboardUI.renderProject(projectTasks,key)}
  ${reviewLinks(linked)}${p.id==='food'?trips():''}<div class="sub"><h2>Conversations</h2></div>${recent(state.chats.filter(x=>x.project===key&&!x.archived),50)}`
 }
@@ -535,9 +610,10 @@ async function load(scroll=true,loadedState=null){
   if(ver!==epoch)return
   const gmailStatus=['hub','tasks'].includes(view)?gmailConnectionUI.status():null
   let result=null
-  const plans=['project','brief','skills'].includes(view)?await planningUI.fetch(view,key).catch(()=>null):null
+  const plans=['brief','skills'].includes(view)?await planningUI.fetch(view,key).catch(()=>null):null
   if(ver!==epoch)return
   let tasks=null
+  if(view==='project')result=await api('today',{action:'list'}).catch(()=>null)
   if(view==='agents')result=await agentsUI.fetch()
   if(view==='search')result=await workspaceSearchUI.fetch()
   if(['memory','memory-source'].includes(view))result=await memoryLibraryUI.fetch(view,key)
@@ -565,8 +641,9 @@ async function load(scroll=true,loadedState=null){
   if(view==='source')taxSource=result
   if(view==='review'){if(knowledgeReview?.id!==key)knowledgeProblem='';knowledgeReview=result.proposal||result}
   if(view==='t3')works=result
+  if(view==='project')projectWeek=result
   if(view==='brief'){linked=result;projectTasks=tasks}
-  if(['project','brief','skills'].includes(view))planningUI.data=plans
+  if(['brief','skills'].includes(view))planningUI.data=plans
   if(view==='thread')selected=result
   project=chat?.project||(view==='brief'?key:'')
   topic=chat?.topic||(view==='topic'&&topics.includes(key)?key:'main')
@@ -1244,7 +1321,7 @@ async function poll(){
    if(document.activeElement?.matches('input,textarea,select'))return
    const a=await api('state')
    if(version!==epoch||modal.open||$('#macOffer')||document.activeElement?.matches('input,textarea,select'))return
-   if(['lists','chats','activity','projects','probes','backup','reviewsWaiting','briefs','knowledgeReviews','dailyReviews',...(view==='brief'?['tasks']:[])].some(k=>JSON.stringify(state[k])!==JSON.stringify(a[k]))||view==='t3')await load(false,a)
+   if(['lists','chats','activity','projects','probes','backup','reviewsWaiting','briefs','knowledgeReviews','dailyReviews',...(['brief','project'].includes(view)?['tasks']:[])].some(k=>JSON.stringify(state[k])!==JSON.stringify(a[k]))||view==='t3')await load(false,a)
   }
  }catch(ex){statusLine()}finally{polling=false}
 }

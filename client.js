@@ -5,7 +5,9 @@ async function post(path, body) {
     body:JSON.stringify(body)
   })
   const data=await response.json()
-  if (!response.ok) throw Object.assign(Error(data.error||'Request failed'),{definitive:response.status===409})
+  if (!response.ok) throw Object.assign(Error(data.error||'Request failed'),{
+    definitive:response.status===409, staleProject:data.code==='stale_project'
+  })
   return data
 }
 
@@ -26,10 +28,14 @@ export function createMainClient() {
       document.getElementById('composerHint').textContent=openclaw?'OpenClaw enabled':'Local notebook'
     },
     disconnect(){notify=null},
-    async send({id,text,attachments}) {
+    async send({id,text,attachments,openclaw,project,context}) {
+      if(openclaw!==state.openclaw) {
+        const mode=openclaw?'OpenClaw':'Local notebook'
+        throw Error('Check Main history first. To retry this request, return to '+mode+' and reload.')
+      }
       update({activeRuns:[{id}]})
       try {
-        const result=await post('message',{id,text,attachments})
+        const result=await post('message',{id,text,attachments,openclaw,project,context})
         update({messages:result.messages})
         window.dispatchEvent(new Event('focus'))
         return result

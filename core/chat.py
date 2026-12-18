@@ -5,6 +5,9 @@ import uuid
 import store as s
 import taskboard
 
+class StaleProject(s.Invalid):
+    """The project changed before this request ID was ever accepted."""
+
 MAIN = "c0ffee0000000000000a1a17"
 LIMIT = 80
 MAX_TEXT = 24000
@@ -31,7 +34,7 @@ def _route(text, enabled):
     low = text.strip().casefold()
     if low == "/help":
         return "help"
-    if low.startswith("/task ") or low == "/task":
+    if low and low.split(maxsplit=1)[0] == "/task":
         return "task"
     if low == "/tasks" or low.rstrip("?").strip() == "what needs me today":
         return "tasks"
@@ -43,7 +46,7 @@ def _link(t):
     return f"[{label}](/library#task/{t.get('id', '')})"
 
 
-def _local(route, text, rid):
+def _local(route, text, rid, project):
     try:
         if route == "help":
             return HELP
@@ -51,10 +54,10 @@ def _local(route, text, rid):
             title = text.strip()[5:].strip()
             if not title:
                 return "Try /task followed by a short title."
-            r = taskboard.request(dict(action="create", title=title, status="open", request=rid))
+            r = taskboard.request(dict(action="create", title=title, status="open", request=rid, **project))
             t = r.get("task") if isinstance(r.get("task"), dict) else r
             return f"Created task {_link({'title': title, **t})}."
-        tasks = taskboard.request(dict(action="list", status="active", limit=12)).get("tasks") or []
+        tasks = taskboard.request(dict(action="list", status="active", limit=12, **project)).get("tasks") or []
         if not tasks:
             return "Nothing active needs you right now."
         lines = [f"- {_link(t)} — {t.get('status', '')}" + (f", due {t['due']}" if t.get("due") else "")
@@ -88,15 +91,28 @@ def send(d, enabled=False):
     s.require(ok, "id must be a UUID string")
     rid = rid.lower()
     s.require(isinstance(text, str) and text.strip() != "", "text is required")
-    s.require(len(text) <= MAX_TEXT, f"text exceeds {MAX_TEXT} characters")
     s.require(att == [], "attachments are not supported")
+    # Only the user's message determines whether this is a local command.
+    route = _route(text, enabled)
+    project = d.get("project")
+    context = s.clean(d.get("context", ""), MAX_TEXT, True)
+    prompt, scope = text, {}
+    if project is not None:
+        s.require(isinstance(project, dict), "Choose a project.")
+        pid = s.clean(project.get("id"), 60)
+        name = s.clean(project.get("name"), 80)
+        scope = {"project": pid}
+        prompt = f"Project: {name} (Kinsabots project ID: {pid}).\n\n" + prompt
+    if context and route in ("model", "note"):
+        prompt += "\n\nSelected context:\n" + context
+    s.require(len(prompt) <= MAX_TEXT, f"text exceeds {MAX_TEXT} characters")
     now = s.now()
     with s.db(True) as c:
         c.execute("INSERT OR IGNORE INTO chats(id,title,project,topic,updated,archived) VALUES(?,?,?,?,?,0)",
                   (MAIN, "Main", "", "main", now))
         old = c.execute("SELECT * FROM turns WHERE id=?", (rid,)).fetchone()
         if old:
-            s.require(old["chat"] == MAIN and old["prompt"] == text, "id reused with a different payload")
+            s.require(old["chat"] == MAIN and old["prompt"] == prompt, "id reused with a different payload")
             route = old["route"]
             work = old["status"] == "pending" and now - (old["updated"] or 0) > STALE
             if work and route == "model":
@@ -107,15 +123,17 @@ def send(d, enabled=False):
             elif work:
                 c.execute("UPDATE turns SET updated=? WHERE id=?", (now, rid))
         else:
-            route = _route(text, enabled)
+            if project is not None and not c.execute(
+                    "SELECT 1 FROM projects WHERE id=? AND name=?", (pid, name)).fetchone():
+                raise StaleProject("This project changed. Choose the current version before sending.")
             work = route != "note"
             c.execute("INSERT INTO turns(id,chat,topic,route,prompt,answer,model,status,created,updated,links) "
                       "VALUES(?,?,?,?,?,?,?,?,?,?,'[]')",
-                      (rid, MAIN, "main", route, text, None if work else "Saved to your notebook. " + HELP,
+                      (rid, MAIN, "main", route, prompt, None if work else "Saved to your notebook. " + HELP,
                        "openclaw" if route == "model" else "", "pending" if work else "done", now, now))
             c.execute("UPDATE chats SET updated=? WHERE id=?", (now, MAIN))
     if work:
-        answer = _model(text) if route == "model" else _local(route, text, rid)
+        answer = _model(prompt) if route == "model" else _local(route, text, rid, scope)
         with s.db(True) as c:
             c.execute("UPDATE turns SET answer=?,status='done',updated=? WHERE id=? AND status='pending'",
                       (answer, s.now(), rid))

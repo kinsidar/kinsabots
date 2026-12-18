@@ -26,7 +26,7 @@ ASSETS = frozenset("""
 index.html library.html app.js agents.js agents.css devices-view.css devices-view.js gmail-connection.js
 icon.svg mac-intent.js memory-library.css memory-library.js mobile.css mobile.js
 planning.js planning.css design.css newsreader.woff2 Newsreader-OFL.txt coast.svg
-agenda.css agenda.js alerts.js daybook.js
+agenda.css agenda.js alerts.js daybook.js brief.js
 style.css taskboard.css taskboard.js workspace-routes.js workspace-search.js
 """.split())
 
@@ -61,6 +61,9 @@ def api(path, body, enabled):
     if path == 'history':
         return dict(chat.history(), openclaw=enabled)
     if path == 'message':
+        # A launcher restart can change the destination while Main remains open.
+        store.require(body.get('openclaw') is enabled,
+                      'Main mode changed. Reload and check the destination before sending.')
         return chat.send(body, enabled)
     if path == 'state':
         return dict(store.bootstrap(), reviewsWaiting=[], computerApps=[], desktopApps=[], attachmentLimits={})
@@ -138,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
                                           coordinator='OpenClaw' if self.server.openclaw else 'Local notebook')
             else:
                 value = api(self.path[5:], body, self.server.openclaw)
+        except chat.StaleProject as error:
+            return self.respond({'error':str(error),'code':'stale_project'},409)
         except store.Invalid as error:
             return self.respond({'error':str(error)},409)
         except (ValueError,KeyError,TypeError):

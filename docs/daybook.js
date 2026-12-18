@@ -1,5 +1,7 @@
 import {mountAgenda} from './agenda.js'
 import {mountAlerts} from './alerts.js'
+import {prepareBrief} from './brief.js'
+import {projectReference} from './workspace-routes.js'
 
 const $=id=>document.getElementById(id)
 function node(tag,text,cls){
@@ -170,21 +172,59 @@ export function mountDaybook({demo,request,openLibrary,goCalendar,openDraft,swit
   if(!agenda.goals.length)goals.append(button('Set your first goal',()=>openLibrary('skills?tab=goals'),'dayLink'))
  }
 
+ function suggestions(){
+  return prepareBrief({tasks:agenda?.priorities,events,day:agenda?.planning_date})
+ }
  function brief(){
   const host=$('briefBody'),panel=$('briefPanel')
   panel.querySelector('.close').onclick=()=>panel.close()
   const follow=fn=>()=>{panel.close();fn()}
   host.replaceChildren()
-  const plans=focusTasks(agenda?.priorities||[]).slice(0,3)
-  host.append(node('h3','Start here'))
-  if(!plans.length)host.append(node('p',agenda?'No active tasks.':'Couldn’t load your priorities.','fine'))
+  const cards=suggestions()
+  const names={decision:'Decision',review:'Review',deadline:'Deadline',meeting:'Meeting prep',conflict:'Overlap',focus:'Focus'}
+  const ids=new Set()
+  const issue=node('p','','briefIssue')
+  issue.setAttribute('role','status')
+  if(cards.length)host.append(node('p','Choose a suggestion to review a draft. Nothing sends automatically.','fine'))
+  for(const card of cards){
+   const {task,event,kind}=card
+   const project=task?.project||event?.project
+   const name=task?.project_name||(demo&&{launch:'Fieldnotes launch',studio:'Studio sessions',trip:'Lisbon trip'}[project])
+   const context=projectReference(project?{id:project,name}:null)
+   if(task)ids.add(task.id)
+   const row=node('details',undefined,'briefChoice')
+   const summary=node('summary')
+   const label=node('span',[names[kind],name].filter(Boolean).join(' · '),'briefKind')
+   label.dataset.kind=kind
+   summary.append(label,node('strong',card.title),node('small',card.why))
+   const actions=node('div',undefined,'briefActions')
+   const source=task?.question_id?'Open decision':task?.group_id?'Open goal':task?.agent_request?'Open agents':task?'Open task':'View calendar'
+   const sourceAction=()=>task?openLibrary(priorityRoute(task)):goCalendar('week')
+   actions.append(button('Review in Main',()=>{
+    const valid=suggestions().some(other=>other.draft===card.draft&&other.task?.id===task?.id&&other.event?.id===event?.id&&
+     other.task?.project===task?.project&&other.task?.rev===task?.rev)
+    if(!valid){
+     issue.textContent='Your plan changed. Reopen the brief to see the latest suggestions.'
+     issue.scrollIntoView({block:'nearest'})
+     return
+    }
+    panel.close()
+    openDraft(card.draft,context??null)
+   },'briefAsk'),button(source,follow(sourceAction)))
+   row.append(summary,node('p',card.draft,'briefPrompt'),actions)
+   host.append(row)
+  }
+  host.append(issue)
+  const plans=focusTasks((agenda?.priorities||[]).filter(t=>!t.private)).slice(0,3).filter(t=>!ids.has(t.id))
+  if(plans.length)host.append(node('h3',cards.length?'Also in focus':'Start here'))
+  if(!plans.length&&!cards.length)host.append(node('p',agenda?'No active tasks.':'Couldn’t load your priorities.','fine'))
   for(const item of plans){
    const row=button(item.group_title||item.title,follow(()=>openLibrary(priorityRoute(item))),'digestRow')
    row.append(node('small',priorityHint(item)||priorityState(item)))
    host.append(row)
   }
   const now=Date.now()
-  const meetings=events.filter(e=>Date.parse(e.end)>now).slice(0,2)
+  const meetings=events.filter(e=>!e.private&&Date.parse(e.end)>now&&!cards.some(c=>c.event===e)).slice(0,2)
   if(meetings.length)host.append(node('h3','Up next'))
   for(const meeting of meetings){
    const row=button(meeting.title,follow(()=>goCalendar('week')),'digestRow')
@@ -192,6 +232,7 @@ export function mountDaybook({demo,request,openLibrary,goCalendar,openDraft,swit
    host.append(row)
   }
   host.append(button('View calendar',follow(()=>goCalendar('week')),'dayLink'))
+  panel.scrollTop=0
   if(!panel.open)panel.showModal()
  }
  async function refreshAttention(){

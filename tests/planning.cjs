@@ -15,6 +15,7 @@ async function workspace(browser, demo) {
   const setup = demo ? `
 import os, http.server as http
 os.chdir("docs")
+http.ThreadingHTTPServer.request_queue_size = 128
 s = http.ThreadingHTTPServer(("127.0.0.1", 0), http.SimpleHTTPRequestHandler)` : `
 import server
 server.store.init()

@@ -7,18 +7,26 @@ export function mountAlerts({demo,openLibrary,goCalendar,refresh}){
  const status=$('alertsStatus'),key='kinsabots-community-alerts-v1'
  const supported=!demo&&window.isSecureContext&&typeof window.Notification==='function'&&typeof Notification.requestPermission==='function'
  let previous=new Set(),items=[],seen='',started=false,enabled=false,offline=false
- if(!demo){
+ function restore(){
+  if(demo)return
   try{
    const stored=JSON.parse(localStorage.getItem(key))
-   enabled=Boolean(stored?.enabled&&supported&&Notification.permission==='granted')
-   for(const input of options)input.checked=stored?.categories?.includes(input.value)??true
-  }catch{}
+   enabled=stored?.enabled===true&&supported&&Notification.permission==='granted'&&Array.isArray(stored.categories)
+   for(const input of options)input.checked=!Array.isArray(stored?.categories)||stored.categories.includes(input.value)
+  }catch{enabled=false}
  }
+ restore()
+ if(!demo)window.addEventListener('storage',event=>{
+  if(event.key!==null&&event.key!==key)return
+  restore()
+  status.textContent=''
+  paint()
+ })
  function save(){
   if(demo)return
   const categories=options.filter(input=>input.checked).map(input=>input.value)
   try{localStorage.setItem(key,JSON.stringify({enabled,categories}))}
-  catch{status.textContent='Changes will last until you close the page.'}
+  catch{enabled=false;status.textContent='Couldn’t save the settings. Desktop alerts are off in this tab.'}
  }
  function selected(){
   const categories=new Set(options.filter(input=>input.checked).map(input=>input.value))
@@ -66,6 +74,8 @@ export function mountAlerts({demo,openLibrary,goCalendar,refresh}){
  }
  function notify(item){
   if(!enabled||!supported)return
+  restore()
+  if(!enabled||item.category!=='test'&&!options.some(input=>input.checked&&input.value===item.category))return
   try{
    const alert=new Notification('Kinsabots',{body:item.label,tag:'kinsabots-'+item.category})
    alert.onclick=()=>{window.focus();follow(item);alert.close()}
@@ -93,9 +103,10 @@ export function mountAlerts({demo,openLibrary,goCalendar,refresh}){
    try{enabled=await Notification.requestPermission()==='granted'}catch{enabled=false}
    test.disabled=false
    status.textContent=enabled?'Desktop alerts on.':'Allow notifications in your browser to enable alerts.'
-   if(enabled)notify({category:'test',label:'Desktop alerts on.',route:'calendar'})
   }
-  save();paint();status.scrollIntoView({block:'nearest'})
+  save()
+  if(enabled)notify({category:'test',label:'Desktop alerts on.',route:'calendar'})
+  paint();status.scrollIntoView({block:'nearest'})
  }
  function update(value){
   offline=!value
