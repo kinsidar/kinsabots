@@ -72,6 +72,12 @@ function agentBrief() {
 
 function answer(message, id, previous) {
   const text = message.text.toLowerCase()
+  if(text.includes('help me decide on “how many copies should we reserve for bookshops?')) {
+    return '**Reserve 30 copies** if all three shops can commit to ten each. That leaves 70 for launch and online orders.\n\n**Start with 15** if demand is uncertain. Give each shop five copies and ask about restocking after the first week.\n\nI’d ask the shops to confirm quantities before you decide. [Review the project](/library#brief/launch)'
+  }
+  if(text.includes('help me review “') && text.includes('cover')) {
+    return 'Compare the cover against the latest proof. Check the title and credits, then check the spine and trim marks at print size. Ask the designer to confirm which file is final before approving it.'
+  }
   const add = message.text.match(/^(?:please\s+)?(?:(?:add|create|make|new)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?task\b|remind me to\b|todo:|task:)\s*[:\-]?\s*(.*)$/i)
   if (add) return addTask(id, add[1], message.project)
   if (/\b(agents?|claude|codex|gemini|hermes|handoffs?|mcp|t3)\b/.test(text)) return agentBrief()

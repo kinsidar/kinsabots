@@ -1,3 +1,25 @@
+/* Keep the draft and its source together, one disclosure per suggestion. */
+#briefPanel {overscroll-behavior:contain}
+#briefPanel .dialogBody {overflow-wrap:anywhere}
+#briefPanel .dialogBody .fine {margin:0 0 8px}
+.briefChoice {border-bottom:1px solid var(--line)}
+.briefChoice summary {cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:16px 3px;list-style:none}
+.briefChoice summary::-webkit-details-marker {display:none}
+.briefChoice summary::after {content:"";grid-column:2;grid-row:1/4;align-self:center;width:7px;height:7px;margin:0 6px;border:solid var(--pine);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.briefChoice[open] summary::after {transform:rotate(225deg)}
+.briefChoice summary>* {grid-column:1}
+.briefChoice summary strong {font:600 17px/1.35 var(--sans);text-wrap:pretty;color:var(--ink)}
+.briefChoice summary small {color:var(--muted);font:400 15px/1.4 var(--sans)}
+.briefKind {font:600 14px/1.4 var(--sans);color:var(--pine)}
+.briefKind:is([data-kind=decision],[data-kind=conflict],[data-kind=deadline]) {color:var(--warm)}
+.briefChoice .briefPrompt {font:400 16px/1.5 var(--sans);margin:0;padding:14px;background:var(--soft);border-radius:10px;color:var(--ink)}
+.briefActions {display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:12px 0 16px}
+.briefActions .briefAsk {background:var(--pine);color:var(--action-ink);border-radius:11px;font-weight:550;min-height:44px;padding:8px 14px}
+.briefIssue:empty {display:none}
+.briefIssue {color:var(--warm)}
+.briefChoice summary:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+@media (hover:hover){.briefChoice summary:hover strong,.briefActions button:hover {text-decoration:underline;text-underline-offset:3px}}
+
 /* Today previews one event. Calendar owns the schedule and month views. */
 #agendaHome, .agWindow {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 :is(#agendaHome,.agWindow) svg {

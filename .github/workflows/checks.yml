@@ -25,9 +25,11 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-fund --no-audit --package-lock=false playwright-core@1.64.1
           export CHROME_PATH="$(command -v google-chrome)"
+          node tests/brief.mjs
+          node tests/local-chat.cjs
           node tests/local-daybook.cjs
           node tests/planning.cjs
-          python3 -m http.server 8612 --bind 127.0.0.1 --directory docs &
+          (cd docs && python3 -c "import http.server as http; http.ThreadingHTTPServer.request_queue_size=128; http.ThreadingHTTPServer(('127.0.0.1',8612),http.SimpleHTTPRequestHandler).serve_forever()") &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8612/ -o /dev/null

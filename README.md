@@ -10,17 +10,18 @@ Kinsabots is a self-hosted workspace for planning your day and coordinating AI a
 
 The [browser demo](https://kinsidar.github.io/kinsabots/) uses fictional projects, scripted replies and simulated agents. It requires no sign-in, model keys or notification permissions. Use sample details only.
 
-1. On **Today**, open **Get Fieldnotes ready for print**. Check the outcome and the steps that need a review.
-2. Decide how many copies to reserve for bookshops. Return to Today to see what changed.
+1. On **Today**, open **Brief**. Expand the bookshop decision and choose **Review in Main**. Edit the draft or send it for a scripted comparison of two print allocations.
+2. Open **Get Fieldnotes ready for print**. Review the steps and decide how many copies to reserve for bookshops. Return to Today to see what changed.
 3. Open **Calendar** to compare appointments and deadlines across seven days, 30 days or a month. Open the bell for a sample alert.
 4. Ask **Check my inbox** in **Main** or turn a sample email into a task in **Tasks**.
-5. Explore **Projects** and **Skills & routines**. Group related tasks under a goal, reuse a prompt or set up a recurring check-in. You choose when to send a draft.
+5. Open **Projects** to see the next seven days. Change the type in a brief to group longer projects separately from ongoing areas. A recurring check-in lives in **Skills & routines**.
 6. Open **Knowledge**, search for **Fieldnotes** and review a proposed memory.
 
 On a phone, **More** holds the workspace and agent tools. **Demo → Reset demo** restores the sample workspace in this tab.
 
 <p>
   <img src="phone-preview.png" width="290" alt="Priorities and next steps on a phone">
+  <img src="brief-preview.png" width="290" alt="A bookshop decision with an editable question to review in Main">
   <img src="calendar-preview.png" width="290" alt="Month view with a selected day and related deadlines">
 </p>
 
@@ -31,6 +32,7 @@ On a phone, **More** holds the workspace and agent tools. **Demo → Reset demo*
 | Workspace | Fictional data in your tab | Your own local SQLite store |
 | Main | Scripted replies | Local notebook or optional OpenClaw |
 | Calendar | Sample events and task deadlines | Your task deadlines |
+| Project grouping | Saved in this tab | Saved in this browser |
 | Alerts | Preview in the app | In-app list and optional browser alerts while the page is open |
 | Agent work | Five simulated agents | Project-scoped local MCP clients |
 | Knowledge | Fictional notes and sources | Local memory and optional read-only Markdown vault |
@@ -46,6 +48,12 @@ flowchart TD
     Agent["MCP client"] <-->|Local stdio| Bridge["Scoped task connector"]
     Bridge <--> Hub
 ```
+
+## Plan the week
+
+Project type describes the work. Due dates tell you when to act. An ongoing area can have a task due tomorrow and still stay open after you finish it. Changing the type leaves tasks, permissions and shared briefs untouched.
+
+**Brief** suggests up to three drafts from the current plan. You can inspect a source or take a draft into Main. Suggestions run in the browser without a model call. The notebook keeps messages local. With OpenClaw enabled, check the project shown in Main before sending. Commands such as `/task` still run locally.
 
 ## Coordinate agents
 

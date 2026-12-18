@@ -171,6 +171,10 @@
 /* Conversation and draft */
 #conversation{padding:26px max(24px,calc((100% - 710px)/2)) 14px}
 .message{font-size:16px;line-height:1.65;margin-bottom:26px}
+.message .chatBlock{margin:12px 0;border:1px solid var(--rule);border-radius:12px;background:var(--soft)}
+.chatBlock pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;margin:0;border:0;background:none}
+.chatBlock .copyCode{display:block;margin-left:auto;min-height:44px;padding:0 15px;font:580 13px/1 var(--sans);color:var(--pine)}
+.chatBlock .copyCode:hover{text-decoration:underline;text-underline-offset:3px}
 .message.user{margin-left:auto;background:var(--light);max-width:87%;padding:11px 16px;border-radius:18px 18px 5px 18px}
 .messageDay{display:flex;gap:16px;align-items:center;color:var(--muted);font-size:13px;margin:8px 0 28px}
 .messageDay:before,.messageDay:after{content:"";height:1px;background:var(--line);flex:1}

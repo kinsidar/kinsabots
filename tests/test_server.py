@@ -48,6 +48,50 @@ class LauncherTests(unittest.TestCase):
         run.assert_called_once()
         self.assertEqual(run.call_args.kwargs['input'], 'Hi')
 
+    @patch.object(server.chat.subprocess, 'run')
+    def test_local_commands_with_project_and_source_context(self, run):
+        project = dict(server.store.edit('project', dict(name='Proofs')), name='Proofs')
+        server.chat.send(self.message('/task Unfiled'))
+        def turn(text):
+            return dict(self.message(text), openclaw=True, project=project, context='Attached source')
+        task = turn('/task Review artwork')
+        first = server.api('message', task, True)
+        self.assertEqual(first, server.api('message', task, True))
+        self.assertIn('Created task', first['messages'][-1]['text'])
+        self.assertNotIn('Attached source', first['messages'][-2]['text'])
+        rows = server.taskboard.request(dict(action='list', project=project['id']))['tasks']
+        self.assertEqual([item['title'] for item in rows], ['Review artwork'])
+        for command in ('/tasks', 'What needs me today?'):
+            answer = server.api('message', turn(command), True)['messages'][-1]['text']
+            self.assertIn('Review artwork', answer)
+            self.assertNotIn('Unfiled', answer)
+        server.api('message', turn('/help'), True)
+        with self.assertRaises(server.store.Invalid):
+            server.api('message', dict(turn('Prepare notes'), project=dict(project, name='Stale')), True)
+        run.assert_not_called()
+        run.return_value.stdout = json.dumps(dict(status='ok', result=dict(payloads=[dict(text='OK')])))
+        server.api('message', turn('Prepare notes'), True)
+        run.assert_called_once()
+        prompt = run.call_args.kwargs['input']
+        self.assertIn('Project: Proofs', prompt)
+        self.assertIn('Prepare notes\n\nSelected context:\nAttached source', prompt)
+
+    @patch.object(server.chat.subprocess, 'run')
+    def test_stale_main_mode_refuses_new_and_retried_messages(self, run):
+        message = self.message('Local note')
+        for expected, active in [(False, True), (True, False), (1, True), ('false', False)]:
+            with self.assertRaisesRegex(server.store.Invalid, 'mode changed'):
+                server.api('message', dict(message, openclaw=expected), active)
+        with self.assertRaisesRegex(server.store.Invalid, 'mode changed'):
+            server.api('message', message, True)
+        self.assertEqual(server.chat.history()['messages'], [])
+        note = dict(message, openclaw=False)
+        saved = server.api('message', note, False)
+        with self.assertRaisesRegex(server.store.Invalid, 'mode changed'):
+            server.api('message', note, True)
+        self.assertEqual(server.api('message', note, False), saved)
+        run.assert_not_called()
+
     def test_local_boundaries(self):
         httpd = server.ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
         httpd.openclaw = False
